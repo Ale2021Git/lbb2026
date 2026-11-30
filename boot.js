@@ -64,6 +64,18 @@
     else if (qn === 'auto') localStorage.removeItem('braun_natal');
     var natalOff = localStorage.getItem('braun_natal') === 'off';
     if (qn === '1' || (natalEmEpoca(new Date()) && !natalOff && qn !== '0')) document.documentElement.classList.add('natal');
+    if (document.documentElement.classList.contains('natal')) {
+      // Neve: contêiner fixo com 3 camadas (estilo em index.html); só existe com o tema ativo
+      var montarNeve = function () {
+        if (document.getElementById('neve') || !document.body) return;
+        var n = document.createElement('div');
+        n.id = 'neve';
+        n.setAttribute('aria-hidden', 'true');
+        n.innerHTML = '<i class="n3"></i><i class="n2"></i><i class="n1"></i>';
+        document.body.appendChild(n);
+      };
+      if (document.body) montarNeve(); else document.addEventListener('DOMContentLoaded', montarNeve);
+    }
   } catch (e) {}
 
   // 1b) Boas-vindas já no 1º quadro: com nome no perfil, ou na 1ª visita.
