@@ -1826,7 +1826,7 @@ function bindCartilhas() {
 
 /* ============================================================
    20b) CARTÃO DE HONRA
-   Quem lê as cartilhas e faz todos os quizzes ganha a Medalha Kaizen (bronze, prata ou ouro,
+   Quem lê as cartilhas e faz todos os quizzes ganha o Selo Kaizen (bronze, prata ou ouro,
    conforme o % de acertos) e um cartão em imagem para salvar ou compartilhar. Tudo é gerado
    no próprio aparelho (canvas): nada é enviado para servidor.
    ============================================================ */
@@ -1869,11 +1869,11 @@ function htmlCtHonra() {
   const s = honraStatus();
   if (s.ok) {
     return '<button type="button" class="ct-honra liberado" data-action="open-honra"><span class="ct-honra-ico">' + icoCt('military_tech') + '</span>' +
-      '<span style="flex:1;"><small>Cartão de Honra liberado</small><strong>Medalha Kaizen · ' + HONRA_NIVEL[s.nivel] + '</strong></span>' + icoCt('chevron_right') + '</button>';
+      '<span style="flex:1;"><small>Cartão de Honra liberado</small><strong>Selo digital Kaizen · ' + HONRA_NIVEL[s.nivel] + '</strong></span>' + icoCt('chevron_right') + '</button>';
   }
   const feitos = s.lidas + s.quizzes, total = s.tot * 2, pct = Math.round((feitos / total) * 100);
   return '<div class="ct-honra"><span class="ct-honra-ico">' + icoCt('lock') + '</span><span style="flex:1;"><small>Cartão de Honra</small>' +
-    '<strong>Leia as ' + s.tot + ' cartilhas e faça os quizzes para ganhar sua medalha</strong>' +
+    '<strong>Leia as ' + s.tot + ' cartilhas e faça os quizzes para ganhar seu selo digital</strong>' +
     '<div class="ct-honra-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Progresso para o Cartão de Honra"><i style="width:' + pct + '%"></i></div>' +
     '<small style="margin-top:6px;text-transform:none;letter-spacing:0;">' + feitos + ' de ' + total + ' etapas (leituras + quizzes)</small></span></div>';
 }
@@ -1899,21 +1899,22 @@ function renderHonra() {
   const box = document.getElementById('honraConteudo'); if (!box) return;
   const s = honraStatus();
   if (!s.ok) {
-    box.innerHTML = '<p class="pg-lead">Leia as ' + s.tot + ' cartilhas e faça o quiz de cada uma para liberar seu Cartão de Honra e a Medalha Kaizen.</p>' +
+    box.innerHTML = '<p class="pg-lead">Leia as ' + s.tot + ' cartilhas e faça o quiz de cada uma para liberar seu Cartão de Honra e o selo digital Kaizen.</p>' +
       honraLinhaProg('Cartilhas lidas', s.lidas, s.tot) + honraLinhaProg('Quizzes feitos', s.quizzes, s.tot) +
       '<button type="button" class="ct-btn primario" data-action="open-cartilhas">' + icoCt('menu_book') + 'Ir para as cartilhas</button>';
     return;
   }
   const nome = honraNomeColab();
   box.innerHTML =
-    '<p class="pg-lead">Você concluiu as ' + s.tot + ' cartilhas e todos os quizzes. Sua medalha: <b>Kaizen · ' + HONRA_NIVEL[s.nivel] + '</b> (' + s.pct + '% de acertos).' +
-      (s.nivel !== 'ouro' ? ' Refazer os quizzes e melhorar a nota pode subir o nível da medalha.' : '') + '</p>' +
+    '<p class="pg-lead">Você concluiu as ' + s.tot + ' cartilhas e todos os quizzes. Seu selo digital: <b>Kaizen · ' + HONRA_NIVEL[s.nivel] + '</b> (' + s.pct + '% de acertos).' +
+      (s.nivel !== 'ouro' ? ' Refazer os quizzes e melhorar a nota pode subir o nível do selo.' : '') + '</p>' +
+    '<p class="honra-nota" style="margin:0 2px 4px;text-align:left;">É um selo <b>digital</b>, um reconhecimento simbólico do app: não há objeto nem prêmio físico.</p>' +
     (nome ? '' : '<div class="pg-card" style="align-items:center;"><span class="pg-ico roxo"><span class="material-symbols-outlined" aria-hidden="true">badge</span></span><div><p>Para seu nome aparecer no cartão, preencha o <b>Meu Perfil</b>.</p><button type="button" class="ct-btn secundario" style="margin-top:8px;padding:10px 14px;" data-action="open-perfil">Abrir Meu Perfil</button></div></div>') +
     '<canvas id="honraCanvas" class="honra-prev" width="1080" height="1350" role="img" aria-label="Prévia do seu Cartão de Honra"></canvas>' +
     '<label class="honra-opt"><input type="checkbox" id="honraTurma"' + (getStorageValue('braun_honra_turma') === '1' ? ' checked' : '') + '> Mostrar minha turma e setor no cartão</label>' +
     '<button type="button" class="ct-btn primario" data-action="honra-compartilhar">' + icoCt('share') + 'Compartilhar com a turma</button>' +
     '<button type="button" class="ct-btn secundario" data-action="honra-salvar">' + icoCt('download') + 'Salvar imagem</button>' +
-    '<p class="honra-nota">Reconhecimento interno do Braun OnLine. Não substitui o registro oficial de treinamento.</p>';
+    '<p class="honra-nota">Reconhecimento digital do Braun OnLine. Não substitui o registro oficial de treinamento.</p>';
   const chk = document.getElementById('honraTurma');
   if (chk) chk.addEventListener('change', function () { setStorageValue('braun_honra_turma', chk.checked ? '1' : '0'); pintarHonra(); });
   pintarHonra();
@@ -2058,7 +2059,7 @@ function desenharCartaoHonra(cv, o) {
   ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); ctx.restore();
 
   // selo do nível
-  const sel = 'MEDALHA KAIZEN  ·  ' + (HONRA_NIVEL[o.nivel] || '').toUpperCase();
+  const sel = 'SELO DIGITAL KAIZEN  ·  ' + (HONRA_NIVEL[o.nivel] || '').toUpperCase();
   ctx.font = '800 27px ' + FF; const sw = honraLarguraEspacada(ctx, sel, 5) + 84;
   honraCaminho(ctx, cx - sw / 2, 836, sw, 62, 31); ctx.fillStyle = 'rgba(0,0,0,0.24)'; ctx.fill();
   g = ctx.createLinearGradient(cx - sw / 2, 0, cx + sw / 2, 0); g.addColorStop(0, P.c1); g.addColorStop(0.5, P.c2); g.addColorStop(1, P.c3);
@@ -2085,8 +2086,8 @@ function desenharCartaoHonra(cv, o) {
   [cx - 150, cx + 150].forEach(function (x) { ctx.beginPath(); ctx.moveTo(x, 1150); ctx.lineTo(x, 1234); ctx.stroke(); });
 
   // rodapé
-  ctx.fillStyle = 'rgba(255,255,255,0.62)'; honraAjustarFonte(ctx, 'Reconhecimento interno do Braun OnLine · não substitui o registro oficial de treinamento', 500, 21, 15, 880, FF);
-  ctx.fillText('Reconhecimento interno do Braun OnLine · não substitui o registro oficial de treinamento', cx, 1274);
+  ctx.fillStyle = 'rgba(255,255,255,0.62)'; honraAjustarFonte(ctx, 'Selo digital do Braun OnLine · não substitui o registro oficial de treinamento', 500, 21, 15, 880, FF);
+  ctx.fillText('Selo digital do Braun OnLine · não substitui o registro oficial de treinamento', cx, 1274);
 }
 
 /* ---- compartilhar / salvar ---- */
@@ -2108,7 +2109,7 @@ function compartilharHonra() {
     let dados = null;
     try {
       const file = new File([blob], 'cartao-de-honra-braun.png', { type: 'image/png' });
-      dados = { files: [file], title: 'Cartão de Honra – Braun OnLine', text: 'Concluí as cartilhas do Braun OnLine e conquistei a Medalha Kaizen ' + nivel + '! 🏅' };
+      dados = { files: [file], title: 'Cartão de Honra – Braun OnLine', text: 'Concluí as cartilhas do Braun OnLine e conquistei o selo digital Kaizen ' + nivel + '! 🏅' };
     } catch (e) { dados = null; }
     if (dados && navigator.share && navigator.canShare && navigator.canShare(dados)) {
       navigator.share(dados).catch(function (e) { if (e && e.name !== 'AbortError') { baixarHonra(blob); toast('Imagem salva. Agora é só enviar no grupo.', 'sucesso'); } });
@@ -2414,7 +2415,7 @@ const conquistas = {
   leitor_dedicado: { id:'leitor_dedicado', titulo:'Leitor Dedicado', descricao:'Leu 5 cartilhas', icone:'&#128218;' },
   expert_braun: { id:'expert_braun', titulo:'Expert Braun', descricao:'Completou todas as 10 cartilhas', icone:'&#127942;' },
   quiz_master: { id:'quiz_master', titulo:'Quiz Master', descricao:'Acertou 10 perguntas de quiz', icone:'&#127919;' },
-  cartao_honra: { id:'cartao_honra', titulo:'Cartão de Honra', descricao:'Concluiu as 10 cartilhas e todos os quizzes e ganhou a Medalha Kaizen', icone:'&#127941;' }
+  cartao_honra: { id:'cartao_honra', titulo:'Cartão de Honra', descricao:'Concluiu as 10 cartilhas e todos os quizzes e ganhou o selo digital Kaizen', icone:'&#127941;' }
 };
 const CONQ_ICO = { primeiro_passo:'flag', leitor_dedicado:'auto_stories', expert_braun:'workspace_premium', quiz_master:'target', cartao_honra:'military_tech' };
 function getConquistas() { return getJSON('braun_conquistas', []); }
