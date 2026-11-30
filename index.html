@@ -841,6 +841,25 @@
     html.natal .w-natal i.l { left: -16px; }
     html.natal .w-natal i.r { right: -16px; }
 
+    /* ===== Cartão de Honra ===== */
+    .ct-honra { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 12px; padding: 14px 16px; border-radius: 16px; font-family: inherit; text-align: left; border: 1.5px solid var(--border); background: var(--bg); color: var(--text); box-sizing: border-box; }
+    .ct-honra small { display: block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+    .ct-honra strong { display: block; font-size: 1rem; margin-top: 2px; line-height: 1.25; }
+    .ct-honra-ico { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--border); }
+    .ct-honra.liberado { cursor: pointer; border: none; background: linear-gradient(135deg, #FFE08A, #E0A526 55%, #B8860B); color: #3a2a00; box-shadow: 0 8px 22px rgba(184,134,11,0.35); }
+    .ct-honra.liberado .ct-honra-ico { background: rgba(255,255,255,0.45); }
+    .ct-honra.liberado:active { transform: scale(0.985); }
+    .ct-honra-barra { height: 6px; border-radius: 6px; background: var(--border); overflow: hidden; margin-top: 8px; }
+    .ct-honra-barra i { display: block; height: 100%; background: var(--primary); border-radius: 6px; }
+    .honra-prev { display: block; width: 100%; max-width: 420px; height: auto; margin: 16px auto 8px; border-radius: 18px; box-shadow: 0 14px 36px rgba(0,0,0,0.3); background: #00A97A; }
+    .honra-opt { display: flex; align-items: center; gap: 10px; margin: 12px 2px 0; font-weight: 700; font-size: 0.95rem; }
+    .honra-opt input { width: 20px; height: 20px; accent-color: var(--primary); }
+    .honra-nota { margin: 14px 2px 0; font-size: 0.78rem; opacity: 0.65; line-height: 1.5; text-align: center; }
+    .honra-confete { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; overflow: hidden; z-index: 2600; }
+    .honra-confete i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; opacity: 0.95; animation: confete-cai linear forwards; }
+    @keyframes confete-cai { to { transform: translate3d(var(--dx), 108vh, 0) rotate(var(--rot)); } }
+    @media (prefers-reduced-motion: reduce) { .honra-confete { display: none; } }
+
     /* ===== Neve caindo do cabeçalho ao rodapé (tema de Natal) ===== */
     #neve { display: none; }
     html.natal #neve { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 1100; pointer-events: none; overflow: hidden;
@@ -1154,6 +1173,7 @@
             <p class="ct-lead">Conteúdos objetivos sobre melhoria contínua, qualidade, segurança e cultura Braun. Leia, teste seus conhecimentos no quiz e conquiste selos.</p>
             <div id="ctResumo"></div>
             <div id="ctContinuar"></div>
+            <div id="ctHonra"></div>
             <div id="ctGrupos"></div>
             <div class="cartilha-sub" id="cartilhaVersao" style="margin:22px 0 0;text-align:center;font-size:0.75em;opacity:0.5;">Biblioteca de cartilhas · v2.0</div>
         </div>
@@ -1542,6 +1562,14 @@
         <p class="pg-lead">Selos ganhos ao usar o app, ler cartilhas e acertar o quiz.</p>
         <div id="conqResumo"></div>
         <div id="listaConquistas"></div>
+    </div>
+</div>
+
+<div id="honraCard" class="bottom-modal" role="dialog" aria-label="Cartão de Honra" aria-modal="true">
+    <div class="pg-wrap">
+        <div class="pg-eyebrow">Reconhecimento</div>
+        <h2 class="pg-h1">Cartão de Honra</h2>
+        <div id="honraConteudo"></div>
     </div>
 </div>
 

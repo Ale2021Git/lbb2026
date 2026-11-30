@@ -24,7 +24,7 @@ const BACKUP_KEYS = [
   'braun_last_region','braun_turma_BR','braun_turma_MNT','braun_turma_1x1','braun_sabados_5x2','braun_feriados_trab_5x2','braun_horas_5x2',
   'braun_ferias_inicio','braun_ferias_fim','braun_dark_mode',
   'braun_minimal_greeting','braun_voice_response','braun_voz_genero','braun_voz_nome_f','braun_voz_nome_m','braun_haptic',
-  'braun_cartilhas_lidas','braun_conquistas','braun_quizzes_acertados','braun_quiz_ok','braun_quiz_melhor',
+  'braun_cartilhas_lidas','braun_conquistas','braun_quizzes_acertados','braun_quiz_ok','braun_quiz_melhor','braun_honra_data','braun_honra_turma',
   'braun_novidades_lidas','logs_v26'
 ];
 
@@ -1682,6 +1682,8 @@ function renderCartilhasLista() {
   cont.innerHTML = prox
     ? '<button type="button" class="ct-continuar" data-ct="abrir" data-cart="' + prox.id + '"><span class="ct-c-ico">' + icoCt(lidas ? 'play_arrow' : 'rocket_launch') + '</span><span><small>' + (lidas ? 'Continuar de onde parou' : 'Comece por aqui') + '</small><strong>' + prox.titulo + '</strong></span></button>'
     : '<div class="ct-parabens">' + icoCt('emoji_events') + '<span><b>Parabéns!</b> Você concluiu todas as cartilhas.</span></div>';
+  verificarCartaoHonra(false);
+  const hh = document.getElementById('ctHonra'); if (hh) hh.innerHTML = htmlCtHonra();
   const g = document.getElementById('ctGrupos');
   g.innerHTML = CART_GRUPOS.map(function (gr) {
     const itens = cartilhasData.filter(function (c) { return c.grupo === gr.id; });
@@ -1788,6 +1790,7 @@ function proximaCtPergunta() {
   else {
     ctQuiz.estado = 'fim';
     if (quizMelhor[c.id] === undefined || ctQuiz.acertos > quizMelhor[c.id]) { quizMelhor[c.id] = ctQuiz.acertos; setStorageValue('braun_quiz_melhor', JSON.stringify(quizMelhor)); }
+    verificarCartaoHonra(true);
   }
   renderCtQuiz();
   const b = document.getElementById('ctQuiz'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'start' });
@@ -1803,6 +1806,7 @@ function toggleCartilhaLida(id) {
     if (cartilhasLidas.length === cartilhasData.length) salvarConquista('expert_braun');
   }
   setStorageValue('braun_cartilhas_lidas', JSON.stringify(cartilhasLidas));
+  if (i === -1) verificarCartaoHonra(true);
   renderCartilhas(true); atualizarNovidadesUI();
 }
 function bindCartilhas() {
@@ -1817,6 +1821,312 @@ function bindCartilhas() {
     else if (a === 'quiz-opcao') responderCtQuiz(parseInt(el.getAttribute('data-o'), 10));
     else if (a === 'quiz-proxima') proximaCtPergunta();
   });
+}
+
+
+/* ============================================================
+   20b) CARTÃO DE HONRA
+   Quem lê as cartilhas e faz todos os quizzes ganha a Medalha Kaizen (bronze, prata ou ouro,
+   conforme o % de acertos) e um cartão em imagem para salvar ou compartilhar. Tudo é gerado
+   no próprio aparelho (canvas): nada é enviado para servidor.
+   ============================================================ */
+const HONRA_PRATA = 70, HONRA_OURO = 90;
+const HONRA_NIVEL = { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro' };
+const HONRA_PALETA = {
+  ouro:   { c1: '#FFF1B8', c2: '#F0C040', c3: '#B8860B', c4: '#6B4A00', txt: '#5A3D00' },
+  prata:  { c1: '#FFFFFF', c2: '#D5DCE0', c3: '#8F9BA3', c4: '#4F5A61', txt: '#37434A' },
+  bronze: { c1: '#FFD3AE', c2: '#D9893F', c3: '#9A5522', c4: '#5E2F0E', txt: '#4A2409' }
+};
+
+function honraStatus() {
+  const tot = cartilhasData.length;
+  const lidas = cartilhasData.filter(function (c) { return ctLida(c.id); }).length;
+  const quizzes = cartilhasData.filter(function (c) { return quizMelhor[c.id] !== undefined; }).length;
+  const perg = totalPerguntas();
+  const acertos = cartilhasData.reduce(function (n, c) { return n + (quizMelhor[c.id] || 0); }, 0);
+  const pct = perg ? Math.round((acertos / perg) * 100) : 0;
+  const nivel = pct >= HONRA_OURO ? 'ouro' : pct >= HONRA_PRATA ? 'prata' : 'bronze';
+  return { tot: tot, lidas: lidas, quizzes: quizzes, perg: perg, acertos: acertos, pct: pct, nivel: nivel, ok: lidas === tot && quizzes === tot };
+}
+function hojeLocalISO() {
+  const d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function dataBR(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : (function () { const x = hojeLocalISO().split('-'); return x[2] + '/' + x[1] + '/' + x[0]; })();
+}
+// Libera a conquista (uma única vez). abrir = abre o cartão com confete logo depois do aviso.
+function verificarCartaoHonra(abrir, silencioso) {
+  if (!honraStatus().ok) return;
+  if (getConquistas().indexOf('cartao_honra') > -1) return;
+  if (!getStorageValue('braun_honra_data')) setStorageValue('braun_honra_data', hojeLocalISO());
+  if (silencioso) { const l = getConquistas(); l.push('cartao_honra'); setStorageValue('braun_conquistas', JSON.stringify(l)); return; }
+  salvarConquista('cartao_honra');
+  if (abrir) setTimeout(function () { openHonra(true); }, 2300);
+}
+function htmlCtHonra() {
+  const s = honraStatus();
+  if (s.ok) {
+    return '<button type="button" class="ct-honra liberado" data-action="open-honra"><span class="ct-honra-ico">' + icoCt('military_tech') + '</span>' +
+      '<span style="flex:1;"><small>Cartão de Honra liberado</small><strong>Medalha Kaizen · ' + HONRA_NIVEL[s.nivel] + '</strong></span>' + icoCt('chevron_right') + '</button>';
+  }
+  const feitos = s.lidas + s.quizzes, total = s.tot * 2, pct = Math.round((feitos / total) * 100);
+  return '<div class="ct-honra"><span class="ct-honra-ico">' + icoCt('lock') + '</span><span style="flex:1;"><small>Cartão de Honra</small>' +
+    '<strong>Leia as ' + s.tot + ' cartilhas e faça os quizzes para ganhar sua medalha</strong>' +
+    '<div class="ct-honra-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Progresso para o Cartão de Honra"><i style="width:' + pct + '%"></i></div>' +
+    '<small style="margin-top:6px;text-transform:none;letter-spacing:0;">' + feitos + ' de ' + total + ' etapas (leituras + quizzes)</small></span></div>';
+}
+
+function honraNomeColab() { return (getStorageValue('braun_nome_completo') || '').trim(); }
+function honraTurmaTxt() {
+  const t = (getStorageValue('braun_turma_perfil') || '').trim(), st = (getStorageValue('braun_setor') || '').trim();
+  return [t ? 'Turma ' + t : '', st].filter(Boolean).join(' · ');
+}
+function honraLinhaProg(rotulo, a, b) {
+  const p = b ? Math.round((a / b) * 100) : 0;
+  return '<div style="margin-top:16px;"><div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.92rem;"><span>' + rotulo + '</span><span>' + a + '/' + b + '</span></div>' +
+    '<div class="ct-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p + '" aria-label="' + rotulo + '"><i style="width:' + p + '%"></i></div></div>';
+}
+function openHonra(confete) {
+  closeHamburger();
+  renderHonra();
+  if (confete) document.querySelectorAll('[data-conq-toast]').forEach(function (t) { t.remove(); });
+  focusModal('honraCard');
+  if (confete && honraStatus().ok) soltarConfeteHonra();
+}
+function renderHonra() {
+  const box = document.getElementById('honraConteudo'); if (!box) return;
+  const s = honraStatus();
+  if (!s.ok) {
+    box.innerHTML = '<p class="pg-lead">Leia as ' + s.tot + ' cartilhas e faça o quiz de cada uma para liberar seu Cartão de Honra e a Medalha Kaizen.</p>' +
+      honraLinhaProg('Cartilhas lidas', s.lidas, s.tot) + honraLinhaProg('Quizzes feitos', s.quizzes, s.tot) +
+      '<button type="button" class="ct-btn primario" data-action="open-cartilhas">' + icoCt('menu_book') + 'Ir para as cartilhas</button>';
+    return;
+  }
+  const nome = honraNomeColab();
+  box.innerHTML =
+    '<p class="pg-lead">Você concluiu as ' + s.tot + ' cartilhas e todos os quizzes. Sua medalha: <b>Kaizen · ' + HONRA_NIVEL[s.nivel] + '</b> (' + s.pct + '% de acertos).' +
+      (s.nivel !== 'ouro' ? ' Refazer os quizzes e melhorar a nota pode subir o nível da medalha.' : '') + '</p>' +
+    (nome ? '' : '<div class="pg-card" style="align-items:center;"><span class="pg-ico roxo"><span class="material-symbols-outlined" aria-hidden="true">badge</span></span><div><p>Para seu nome aparecer no cartão, preencha o <b>Meu Perfil</b>.</p><button type="button" class="ct-btn secundario" style="margin-top:8px;padding:10px 14px;" data-action="open-perfil">Abrir Meu Perfil</button></div></div>') +
+    '<canvas id="honraCanvas" class="honra-prev" width="1080" height="1350" role="img" aria-label="Prévia do seu Cartão de Honra"></canvas>' +
+    '<label class="honra-opt"><input type="checkbox" id="honraTurma"' + (getStorageValue('braun_honra_turma') === '1' ? ' checked' : '') + '> Mostrar minha turma e setor no cartão</label>' +
+    '<button type="button" class="ct-btn primario" data-action="honra-compartilhar">' + icoCt('share') + 'Compartilhar com a turma</button>' +
+    '<button type="button" class="ct-btn secundario" data-action="honra-salvar">' + icoCt('download') + 'Salvar imagem</button>' +
+    '<p class="honra-nota">Reconhecimento interno do Braun OnLine. Não substitui o registro oficial de treinamento.</p>';
+  const chk = document.getElementById('honraTurma');
+  if (chk) chk.addEventListener('change', function () { setStorageValue('braun_honra_turma', chk.checked ? '1' : '0'); pintarHonra(); });
+  pintarHonra();
+}
+function honraFontes() {
+  try {
+    if (document.fonts && document.fonts.load) {
+      return Promise.all([document.fonts.load('800 40px Inter'), document.fonts.load('700 30px Inter'), document.fonts.load('500 30px Inter')]).catch(function () {});
+    }
+  } catch (e) {}
+  return Promise.resolve();
+}
+function pintarHonra() {
+  const cv = document.getElementById('honraCanvas'); if (!cv) return;
+  honraFontes().then(function () {
+    const c2 = document.getElementById('honraCanvas'); if (!c2) return;
+    const s = honraStatus(), chk = document.getElementById('honraTurma');
+    desenharCartaoHonra(c2, {
+      nivel: s.nivel, nome: honraNomeColab() || 'Colaborador(a) Braun', tot: s.tot, pct: s.pct,
+      data: dataBR(getStorageValue('braun_honra_data')), turma: (chk && chk.checked) ? honraTurmaTxt() : ''
+    });
+  });
+}
+
+/* ---- desenho do cartão (canvas 1080x1350, formato vertical bom para WhatsApp e stories) ---- */
+function honraCaminho(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function honraTextoEspacado(ctx, txt, cx, y, esp) {
+  const chars = Array.from(txt); let total = 0;
+  const ws = chars.map(function (ch) { const m = ctx.measureText(ch).width; total += m + esp; return m; });
+  total -= esp; let x = cx - total / 2; const alinhamento = ctx.textAlign; ctx.textAlign = 'left';
+  chars.forEach(function (ch, i) { ctx.fillText(ch, x, y); x += ws[i] + esp; });
+  ctx.textAlign = alinhamento;
+}
+function honraLarguraEspacada(ctx, txt, esp) {
+  const chars = Array.from(txt); let t = 0; chars.forEach(function (ch) { t += ctx.measureText(ch).width + esp; }); return t - esp;
+}
+function honraTextoArco(ctx, txt, cx, cy, r, centro, esp, embaixo) {
+  const chars = Array.from(txt), ws = chars.map(function (ch) { return ctx.measureText(ch).width; });
+  const total = ws.reduce(function (a, b) { return a + b; }, 0) + esp * (chars.length - 1);
+  let ang = embaixo ? centro + (total / r) / 2 : centro - (total / r) / 2;
+  chars.forEach(function (ch, i) {
+    const meio = (ws[i] / 2) / r;
+    ang += embaixo ? -meio : meio;
+    ctx.save(); ctx.translate(cx + r * Math.cos(ang), cy + r * Math.sin(ang));
+    ctx.rotate(embaixo ? ang - Math.PI / 2 : ang + Math.PI / 2);
+    ctx.textAlign = 'center'; ctx.fillText(ch, 0, 0); ctx.restore();
+    ang += embaixo ? -(meio + esp / r) : (meio + esp / r);
+  });
+}
+function honraAjustarFonte(ctx, txt, peso, max, min, largMax, ff) {
+  let t = max; ctx.font = peso + ' ' + t + 'px ' + ff;
+  while (t > min && ctx.measureText(txt).width > largMax) { t -= 2; ctx.font = peso + ' ' + t + 'px ' + ff; }
+  return t;
+}
+function honraLogo() {
+  const svg = document.querySelector('.brand-logo-svg'); if (!svg) return null;
+  const g = svg.querySelector('g'); if (!g) return null;
+  const paths = [], rects = [];
+  g.querySelectorAll('path').forEach(function (p) { try { paths.push(new Path2D(p.getAttribute('d'))); } catch (e) {} });
+  g.querySelectorAll('rect').forEach(function (r) {
+    rects.push([parseFloat(r.getAttribute('x')) || 0, parseFloat(r.getAttribute('y')) || 0, parseFloat(r.getAttribute('width')) || 0, parseFloat(r.getAttribute('height')) || 0]);
+  });
+  return paths.length ? { paths: paths, rects: rects } : null;
+}
+function desenharCartaoHonra(cv, o) {
+  const W = 1080, H = 1350, ctx = cv.getContext('2d'), P = HONRA_PALETA[o.nivel] || HONRA_PALETA.bronze;
+  const FF = "Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+  const cx = W / 2, cy = 585, R = 168;
+  ctx.clearRect(0, 0, W, H); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+
+  // fundo
+  let g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#00B887'); g.addColorStop(0.55, '#008F66'); g.addColorStop(1, '#00533C');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  g = ctx.createRadialGradient(cx, 330, 40, cx, 330, 760);
+  g.addColorStop(0, 'rgba(255,255,255,0.24)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 2;
+  [300, 430, 560, 690, 820].forEach(function (r) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); });
+
+  // molduras
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2; honraCaminho(ctx, 34, 34, W - 68, H - 68, 36); ctx.stroke();
+  g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, P.c1); g.addColorStop(0.5, P.c3); g.addColorStop(1, P.c2);
+  ctx.strokeStyle = g; ctx.lineWidth = 4; honraCaminho(ctx, 54, 54, W - 108, H - 108, 26); ctx.stroke();
+
+  // logo
+  const lg = honraLogo(), lw = 330;
+  if (lg) {
+    const sc = lw / 148; ctx.save(); ctx.translate((W - lw) / 2, 100); ctx.scale(sc, sc); ctx.fillStyle = '#FFFFFF';
+    lg.paths.forEach(function (p) { ctx.fill(p); }); lg.rects.forEach(function (r) { ctx.fillRect(r[0], r[1], r[2], r[3]); });
+    ctx.restore();
+  } else { ctx.fillStyle = '#fff'; ctx.font = '900 54px ' + FF; ctx.fillText('B|BRAUN', cx, 150); }
+
+  // títulos
+  ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.font = '700 26px ' + FF;
+  honraTextoEspacado(ctx, 'BRAUN ONLINE  ·  CARTILHAS', cx, 224, 7);
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '800 80px ' + FF;
+  let esp = 5; while (honraLarguraEspacada(ctx, 'CARTÃO DE HONRA', esp) > 880 && esp > 0) esp--;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+  honraTextoEspacado(ctx, 'CARTÃO DE HONRA', cx, 306, esp); ctx.restore();
+
+  // fitas (atrás da medalha)
+  [-1, 1].forEach(function (lado) {
+    ctx.save(); ctx.translate(cx + lado * 72, cy + 70); ctx.rotate(-lado * 0.2);
+    ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+    ctx.beginPath(); ctx.moveTo(-46, 0); ctx.lineTo(46, 0); ctx.lineTo(46, 176); ctx.lineTo(0, 142); ctx.lineTo(-46, 176); ctx.closePath();
+    ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.shadowColor = 'transparent';
+    ctx.save(); ctx.clip(); ctx.fillStyle = '#00A97A'; ctx.fillRect(-9, 0, 18, 180); ctx.restore();
+    ctx.restore();
+  });
+
+  // medalha
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.42)'; ctx.shadowBlur = 48; ctx.shadowOffsetY = 20;
+  g = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  g.addColorStop(0, P.c1); g.addColorStop(0.35, P.c2); g.addColorStop(0.7, P.c3); g.addColorStop(1, P.c4);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  g = ctx.createLinearGradient(cx + R, cy + R, cx - R, cy - R);
+  g.addColorStop(0, P.c3); g.addColorStop(0.5, P.c2); g.addColorStop(1, P.c1);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R - 14, 0, Math.PI * 2); ctx.fill();
+  g = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  g.addColorStop(0, P.c1); g.addColorStop(0.6, P.c2); g.addColorStop(1, P.c3);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R - 28, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = P.c4; ctx.globalAlpha = 0.55;
+  for (let k = 0; k < 44; k++) { const a = (k / 44) * Math.PI * 2; ctx.beginPath(); ctx.arc(cx + (R - 21) * Math.cos(a), cy + (R - 21) * Math.sin(a), 3.2, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = P.txt; ctx.font = '800 29px ' + FF;
+  honraTextoArco(ctx, 'KAIZEN', cx, cy, R - 66, -Math.PI / 2, 9, false);
+  ctx.font = '800 25px ' + FF;
+  honraTextoArco(ctx, (HONRA_NIVEL[o.nivel] || '').toUpperCase(), cx, cy, R - 56, Math.PI / 2, 8, true);
+  // estrela
+  const pts = []; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 31 : 74; pts.push([cx + rr * Math.cos(a), cy + 4 + rr * Math.sin(a)]); }
+  ctx.beginPath(); pts.forEach(function (p, k) { if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath();
+  g = ctx.createLinearGradient(cx - 70, cy - 70, cx + 70, cy + 80); g.addColorStop(0, P.c3); g.addColorStop(1, P.c4);
+  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = P.c1; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+  // brilho
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  g = ctx.createLinearGradient(cx - R, cy - R, cx + R * 0.25, cy + R * 0.25);
+  g.addColorStop(0, 'rgba(255,255,255,0.42)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); ctx.restore();
+
+  // selo do nível
+  const sel = 'MEDALHA KAIZEN  ·  ' + (HONRA_NIVEL[o.nivel] || '').toUpperCase();
+  ctx.font = '800 27px ' + FF; const sw = honraLarguraEspacada(ctx, sel, 5) + 84;
+  honraCaminho(ctx, cx - sw / 2, 836, sw, 62, 31); ctx.fillStyle = 'rgba(0,0,0,0.24)'; ctx.fill();
+  g = ctx.createLinearGradient(cx - sw / 2, 0, cx + sw / 2, 0); g.addColorStop(0, P.c1); g.addColorStop(0.5, P.c2); g.addColorStop(1, P.c3);
+  ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = P.c1; honraTextoEspacado(ctx, sel, cx, 876, 5);
+
+  // nome e texto
+  ctx.fillStyle = '#FFFFFF'; honraAjustarFonte(ctx, o.nome, 800, 88, 44, 900, FF);
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; ctx.fillText(o.nome, cx, 985); ctx.restore();
+  g = ctx.createLinearGradient(cx - 70, 0, cx + 70, 0); g.addColorStop(0, P.c1); g.addColorStop(1, P.c3);
+  ctx.fillStyle = g; ctx.fillRect(cx - 70, 1007, 140, 4);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = '500 32px ' + FF;
+  ctx.fillText('concluiu as ' + o.tot + ' cartilhas e todos os quizzes', cx, 1062);
+  if (o.turma) { ctx.fillStyle = P.c1; honraAjustarFonte(ctx, o.turma.toUpperCase(), 700, 28, 18, 880, FF); ctx.fillText(o.turma.toUpperCase(), cx, 1110); }
+
+  // números
+  const col = [[cx - 300, o.tot + '/' + o.tot, 'CARTILHAS'], [cx, o.pct + '%', 'DE ACERTOS'], [cx + 300, o.data, 'CONCLUSÃO']];
+  col.forEach(function (c) {
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '800 50px ' + FF; if (ctx.measureText(c[1]).width > 250) ctx.font = '800 40px ' + FF;
+    ctx.fillText(c[1], c[0], 1192);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = '700 20px ' + FF; honraTextoEspacado(ctx, c[2], c[0], 1228, 4);
+  });
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2;
+  [cx - 150, cx + 150].forEach(function (x) { ctx.beginPath(); ctx.moveTo(x, 1150); ctx.lineTo(x, 1234); ctx.stroke(); });
+
+  // rodapé
+  ctx.fillStyle = 'rgba(255,255,255,0.62)'; honraAjustarFonte(ctx, 'Reconhecimento interno do Braun OnLine · não substitui o registro oficial de treinamento', 500, 21, 15, 880, FF);
+  ctx.fillText('Reconhecimento interno do Braun OnLine · não substitui o registro oficial de treinamento', cx, 1274);
+}
+
+/* ---- compartilhar / salvar ---- */
+function baixarHonra(blob) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = 'cartao-de-honra-braun.png';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+}
+function honraComoBlob(cb) {
+  const cv = document.getElementById('honraCanvas'); if (!cv) return;
+  try { cv.toBlob(function (b) { if (b) cb(b); else toast('Não foi possível gerar a imagem.', 'erro'); }, 'image/png'); }
+  catch (e) { toast('Não foi possível gerar a imagem.', 'erro'); }
+}
+function salvarHonra() { honraComoBlob(function (b) { baixarHonra(b); toast('Imagem salva. Agora é só enviar no grupo.', 'sucesso'); }); }
+function compartilharHonra() {
+  honraComoBlob(function (blob) {
+    const nivel = HONRA_NIVEL[honraStatus().nivel] || '';
+    let dados = null;
+    try {
+      const file = new File([blob], 'cartao-de-honra-braun.png', { type: 'image/png' });
+      dados = { files: [file], title: 'Cartão de Honra – Braun OnLine', text: 'Concluí as cartilhas do Braun OnLine e conquistei a Medalha Kaizen ' + nivel + '! 🏅' };
+    } catch (e) { dados = null; }
+    if (dados && navigator.share && navigator.canShare && navigator.canShare(dados)) {
+      navigator.share(dados).catch(function (e) { if (e && e.name !== 'AbortError') { baixarHonra(blob); toast('Imagem salva. Agora é só enviar no grupo.', 'sucesso'); } });
+    } else { baixarHonra(blob); toast('Imagem salva. Agora é só enviar no grupo.', 'sucesso'); }
+  });
+}
+function soltarConfeteHonra() {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cores = ['#F0C040', '#00A97A', '#FFFFFF', '#7030A0', '#E3262B', '#FFE08A'];
+  const c = document.createElement('div'); c.className = 'honra-confete'; c.setAttribute('aria-hidden', 'true');
+  for (let k = 0; k < 44; k++) {
+    const i = document.createElement('i');
+    i.style.left = (Math.random() * 100) + '%'; i.style.background = cores[k % cores.length];
+    i.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); i.style.setProperty('--rot', (360 + Math.random() * 720) + 'deg');
+    i.style.animationDuration = (2.6 + Math.random() * 2.2) + 's'; i.style.animationDelay = (Math.random() * 0.9) + 's';
+    c.appendChild(i);
+  }
+  document.body.appendChild(c); setTimeout(function () { c.remove(); }, 6400);
 }
 
 /* ============================================================
@@ -2103,9 +2413,10 @@ const conquistas = {
   primeiro_passo: { id:'primeiro_passo', titulo:'Primeiro Passo', descricao:'Marcou a primeira cartilha como lida', icone:'&#127937;' },
   leitor_dedicado: { id:'leitor_dedicado', titulo:'Leitor Dedicado', descricao:'Leu 5 cartilhas', icone:'&#128218;' },
   expert_braun: { id:'expert_braun', titulo:'Expert Braun', descricao:'Completou todas as 10 cartilhas', icone:'&#127942;' },
-  quiz_master: { id:'quiz_master', titulo:'Quiz Master', descricao:'Acertou 10 perguntas de quiz', icone:'&#127919;' }
+  quiz_master: { id:'quiz_master', titulo:'Quiz Master', descricao:'Acertou 10 perguntas de quiz', icone:'&#127919;' },
+  cartao_honra: { id:'cartao_honra', titulo:'Cartão de Honra', descricao:'Concluiu as 10 cartilhas e todos os quizzes e ganhou a Medalha Kaizen', icone:'&#127941;' }
 };
-const CONQ_ICO = { primeiro_passo:'flag', leitor_dedicado:'auto_stories', expert_braun:'workspace_premium', quiz_master:'target' };
+const CONQ_ICO = { primeiro_passo:'flag', leitor_dedicado:'auto_stories', expert_braun:'workspace_premium', quiz_master:'target', cartao_honra:'military_tech' };
 function getConquistas() { return getJSON('braun_conquistas', []); }
 function salvarConquista(id) {
   const l = getConquistas();
@@ -2116,11 +2427,13 @@ function mostrarConquistaDesbloqueada(id) {
   const t = document.createElement('div');
   t.style.cssText = 'position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#7030A0,#00A97A);color:white;padding:16px 24px;border-radius:20px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,0.3);z-index:3000;display:flex;align-items:center;gap:12px;animation:bounceIn 0.6s cubic-bezier(0.68,-0.55,0.27,1.55);max-width:90%;';
   t.innerHTML = '<span class="pg-ico sm" style="background:rgba(255,255,255,0.22);"><span class="material-symbols-outlined" aria-hidden="true">' + (CONQ_ICO[id] || 'military_tech') + '</span></span><div><div style="font-size:0.75em;opacity:0.85;">CONQUISTA DESBLOQUEADA</div><div style="font-size:1.1em;">' + c.titulo + '</div></div>';
+  const nT = document.querySelectorAll('[data-conq-toast]').length; t.setAttribute('data-conq-toast', '1'); if (nT) t.style.bottom = (110 + nT * 84) + 'px';
   document.body.appendChild(t);
   setTimeout(function () { t.style.opacity = '0'; t.style.transition = 'opacity 0.4s'; setTimeout(function () { t.remove(); }, 400); }, 3500);
 }
 function openConquistas() {
   closeHamburger();
+  verificarCartaoHonra(false, true);
   const l = getConquistas(), todas = Object.values(conquistas);
   const n = todas.filter(function (co) { return l.indexOf(co.id) > -1; }).length;
   const pct = Math.round((n / todas.length) * 100);
@@ -2133,7 +2446,8 @@ function openConquistas() {
     return '<div class="pg-card' + (d ? '' : ' bloqueada') + '" style="align-items:center;">' +
       '<span class="pg-ico ' + (d ? 'roxo' : 'cinza') + '"><span class="material-symbols-outlined" aria-hidden="true">' + (CONQ_ICO[co.id] || 'military_tech') + '</span></span>' +
       '<div><h3>' + co.titulo + '</h3><p>' + co.descricao + '</p>' +
-      '<span class="conq-status"><span class="material-symbols-outlined" aria-hidden="true">' + (d ? 'check_circle' : 'lock') + '</span>' + (d ? 'Desbloqueada' : 'Bloqueada') + '</span></div></div>';
+      '<span class="conq-status"><span class="material-symbols-outlined" aria-hidden="true">' + (d ? 'check_circle' : 'lock') + '</span>' + (d ? 'Desbloqueada' : 'Bloqueada') + '</span>' +
+      (co.id === 'cartao_honra' && d ? '<button type="button" class="ct-btn primario" style="margin-top:10px;padding:10px 14px;" data-action="open-honra"><span class="material-symbols-outlined" aria-hidden="true">military_tech</span>Ver meu Cartão de Honra</button>' : '') + '</div></div>';
   }).join('');
   focusModal('conquistasCard');
 }
@@ -2168,6 +2482,9 @@ const ACTION_MAP = {
   'open-cartilhas': function () { cartilhaAtiva = null; ctQuiz = null; openCartilhas(); },
   'cartilha-lista': voltarBibliotecaCartilhas,
   'open-conquistas': openConquistas,
+  'open-honra': function () { openHonra(false); },
+  'honra-compartilhar': compartilharHonra,
+  'honra-salvar': salvarHonra,
   'open-config': function () { closeHamburger(); openConfig(); },
   'toggle-dark': function () { toggleDarkMode(); closeHamburger(); },
   'open-privacy': function () { closeHamburger(); openPrivacy(); },
