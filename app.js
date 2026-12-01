@@ -450,10 +450,10 @@ function tick() {
       else if (h >= 12 && h < 18) s = 'BOA TARDE';
       else s = 'BOA NOITE';
       const fh = feriadoDeHoje(now);
-      if (fh) { msg.innerText = 'FERIADO · ' + fh; msg.style.color = 'var(--accent)'; }
+      if (fh) { msg.innerText = 'FERIADO · ' + fh; msg.style.color = 'var(--accent-txt)'; }
       else { msg.innerText = s; msg.style.color = 'var(--primary)'; }
     } else if (isFerias(now)) {
-      msg.innerText = 'EM FÉRIAS \u2708\uFE0F'; msg.style.color = '#7030A0';
+      msg.innerText = 'EM FÉRIAS \u2708\uFE0F'; msg.style.color = 'var(--accent-txt)';
     } else {
       const trab = isTrabalhando(now, currentRegion, currentTurma);
       if (currentRegion === '1x1' && trab) {
@@ -461,7 +461,7 @@ function tick() {
       } else {
         msg.innerText = trab ? translations[currentRegion].statusTrab : translations[currentRegion].statusFolga;
       }
-      msg.style.color = trab ? 'var(--accent)' : 'var(--primary)';
+      msg.style.color = trab ? 'var(--accent-txt)' : 'var(--primary)';
     }
   }
   atualizarContadorFerias();

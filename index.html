@@ -418,7 +418,10 @@
     .drawer-footer { padding: 15px 20px; border-top: 1px solid var(--border); font-size: 0.75rem; opacity: 0.6; font-weight: 600; }
     /* Destaques em roxo (padrão B. Braun) sobre o menu original */
     :root { --accent-txt: #7030A0; }
-    html.dark-mode { --accent-txt: #C9A2EC; }
+    html.dark-mode { --accent-txt: #C9A2EC; --ferias: #C9A2EC; }
+    html.dark-mode .stat-val-big.purple { color: var(--accent-txt); }
+    html.dark-mode #dias-ferias { color: var(--accent-txt) !important; }
+    html.dark-mode .toast.info .material-symbols-outlined { color: var(--accent-txt); }
     .drawer-brand { border-bottom: 4px solid var(--accent); }
     .drawer-brand-sub { display: inline-block; background: var(--accent); color: #fff; opacity: 1; padding: 1px 8px; margin-top: 4px; font-weight: 400; letter-spacing: 0.02em; }
     .drawer-section-label { color: var(--accent-txt); opacity: 1; font-weight: 900; }
@@ -912,6 +915,18 @@
     @keyframes natalSnow { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 400px, 0); } }
     .mes-natal .mes-front::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 12px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20160%2018%22%20width%3D%22160%22%20height%3D%2218%22%3E%3Cpath%20d%3D%22M0%205%20Q20%2015%2040%205%20T80%205%20T120%205%20T160%205%22%20stroke%3D%22%2300A97A%22%20stroke-width%3D%221.4%22%20fill%3D%22none%22%20opacity%3D%22.85%22%2F%3E%3Cg%20transform%3D%22translate%2820%2C9%29%20rotate%28180%29%20scale%280.32%29%20translate%28-20%2C-38%29%22%20opacity%3D%221%22%3E%3Cpath%20d%3D%22M20%2038%20C18%2034%2014%2033%209%2033%20C10%2029%208%2026%204%2024%20C7%2022%208%2019%206%2015%20C10%2016%2013%2014%2013%2010%20C16%2012%2018%2010%2020%203%20C22%2010%2024%2012%2027%2010%20C27%2014%2030%2016%2034%2015%20C32%2019%2033%2022%2036%2024%20C32%2026%2030%2029%2031%2033%20C26%2033%2022%2034%2020%2038%20Z%22%20fill%3D%22%2300A97A%22%2F%3E%3Cpath%20d%3D%22M20%2038%20V12%20M20%2034%20L9%2026%20M20%2034%20L31%2026%20M20%2028%20L12%2017%20M20%2028%20L28%2017%22%20stroke%3D%22%23E9FBF4%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20opacity%3D%22.55%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%2860%2C1%29%20rotate%28180%29%20scale%280.24%29%20translate%28-20%2C-38%29%22%20opacity%3D%221%22%3E%3Cpath%20d%3D%22M20%2038%20C18%2034%2014%2033%209%2033%20C10%2029%208%2026%204%2024%20C7%2022%208%2019%206%2015%20C10%2016%2013%2014%2013%2010%20C16%2012%2018%2010%2020%203%20C22%2010%2024%2012%2027%2010%20C27%2014%2030%2016%2034%2015%20C32%2019%2033%2022%2036%2024%20C32%2026%2030%2029%2031%2033%20C26%2033%2022%2034%2020%2038%20Z%22%20fill%3D%22%23006B4E%22%2F%3E%3Cpath%20d%3D%22M20%2038%20V12%20M20%2034%20L9%2026%20M20%2034%20L31%2026%20M20%2028%20L12%2017%20M20%2028%20L28%2017%22%20stroke%3D%22%23E9FBF4%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20opacity%3D%22.55%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28100%2C9%29%20rotate%28180%29%20scale%280.32%29%20translate%28-20%2C-38%29%22%20opacity%3D%221%22%3E%3Cpath%20d%3D%22M20%2038%20C18%2034%2014%2033%209%2033%20C10%2029%208%2026%204%2024%20C7%2022%208%2019%206%2015%20C10%2016%2013%2014%2013%2010%20C16%2012%2018%2010%2020%203%20C22%2010%2024%2012%2027%2010%20C27%2014%2030%2016%2034%2015%20C32%2019%2033%2022%2036%2024%20C32%2026%2030%2029%2031%2033%20C26%2033%2022%2034%2020%2038%20Z%22%20fill%3D%22%23006B4E%22%2F%3E%3Cpath%20d%3D%22M20%2038%20V12%20M20%2034%20L9%2026%20M20%2034%20L31%2026%20M20%2028%20L12%2017%20M20%2028%20L28%2017%22%20stroke%3D%22%23E9FBF4%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20opacity%3D%22.55%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28140%2C1%29%20rotate%28180%29%20scale%280.24%29%20translate%28-20%2C-38%29%22%20opacity%3D%221%22%3E%3Cpath%20d%3D%22M20%2038%20C18%2034%2014%2033%209%2033%20C10%2029%208%2026%204%2024%20C7%2022%208%2019%206%2015%20C10%2016%2013%2014%2013%2010%20C16%2012%2018%2010%2020%203%20C22%2010%2024%2012%2027%2010%20C27%2014%2030%2016%2034%2015%20C32%2019%2033%2022%2036%2024%20C32%2026%2030%2029%2031%2033%20C26%2033%2022%2034%2020%2038%20Z%22%20fill%3D%22%2300A97A%22%2F%3E%3Cpath%20d%3D%22M20%2038%20V12%20M20%2034%20L9%2026%20M20%2034%20L31%2026%20M20%2028%20L12%2017%20M20%2028%20L28%2017%22%20stroke%3D%22%23E9FBF4%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20opacity%3D%22.55%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%225%22%20r%3D%222.2%22%20fill%3D%22%23E4003A%22%2F%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%225%22%20r%3D%222.2%22%20fill%3D%22%23E4003A%22%2F%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%225%22%20r%3D%221.8%22%20fill%3D%22%23F4C95D%22%2F%3E%3Ccircle%20cx%3D%220%22%20cy%3D%225%22%20r%3D%221.8%22%20fill%3D%22%23F4C95D%22%2F%3E%3Ccircle%20cx%3D%22160%22%20cy%3D%225%22%20r%3D%221.8%22%20fill%3D%22%23F4C95D%22%2F%3E%3C%2Fsvg%3E") repeat-x left top / auto 12px; pointer-events: none; }
     html.natal .dia.NATAL25 { outline: 2px solid var(--natal-vermelho); outline-offset: 1px; }
+
+    /* ===== Natal: menos poluição visual (vale para claro e escuro) ===== */
+    html.natal body::before { display: none; }                         /* pontinhos antigos: a neve nova os substitui */
+    .mes-natal .mes-front::before { display: none; }                   /* 2ª guirlanda (topo do cartão do mês): a do cabeçalho basta */
+    html.natal header { padding-bottom: 27px; }                        /* o slogan não encosta mais na guirlanda */
+    html.natal .dia.NATAL25::after { top: -8px; right: -8px; width: 16px; height: 16px; }   /* coroa fora do número */
+    html.natal #neve { -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 150px, rgba(0,0,0,.28) 215px, rgba(0,0,0,.28) calc(100% - 175px), #000 calc(100% - 105px), #000 100%);
+        mask-image: linear-gradient(to bottom, #000 0, #000 150px, rgba(0,0,0,.28) 215px, rgba(0,0,0,.28) calc(100% - 175px), #000 calc(100% - 105px), #000 100%); }
+    html.dark-mode #neve .n1 { opacity: .5; }
+    html.dark-mode #neve .n2 { opacity: .8; }
+    html.dark-mode #neve .n3 { opacity: .55; }
+    html.natal.dark-mode .tab-bar::before { opacity: .55; }
 </style>
 </head>
 <body>
@@ -980,17 +995,18 @@
                 <polygon points="166.9,31.6 166.9,41.8 172,41.8 172,40.9 168.1,40.9 168.1,37 171.7,37 171.7,36 168.1,36 168.1,32.6 171.9,32.6 171.9,31.6"/>
             </g>
             <g class="hat-natal" transform="translate(-15.84 -41.45) scale(0.198)" aria-hidden="true">
-                <path d="M650 172 C672 110 730 62 800 57 C860 52 898 85 913 140 C926 190 932 250 946 314 L890 322 C878 278 866 246 858 224 Z" fill="#E3262B" stroke="#3b0b0e" stroke-width="5" stroke-linejoin="round"/>
-                <path d="M905 128 C924 186 930 248 944 312 L912 316 C906 262 896 206 872 150 Z" fill="#A60F18" opacity=".5"/>
+                <path d="M650 172 C672 110 730 62 800 57 C860 52 898 85 913 140 C926 190 931 236 944 296 L893 304 C879 266 866 240 858 224 Z" fill="#E3262B" stroke="#3b0b0e" stroke-width="5" stroke-linejoin="round"/>
+                <path d="M905 128 C924 186 929 236 942 294 L914 298 C906 256 896 204 872 150 Z" fill="#A60F18" opacity=".5"/>
                 <path d="M700 118 C735 86 780 70 826 74" fill="none" stroke="#FF6B63" stroke-width="7" stroke-linecap="round" opacity=".8"/>
-                <path d="M742 128 C790 118 842 122 888 170 M868 186 C890 214 900 252 906 296 M806 140 C840 150 866 176 876 214" fill="none" stroke="#B3121A" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+                <path d="M742 128 C790 118 842 122 888 170 M868 186 C890 214 900 240 906 280" fill="none" stroke="#B3121A" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+                <path d="M806 140 C840 150 866 176 876 214" fill="none" stroke="#B3121A" stroke-width="5" stroke-linecap="round" opacity=".8"/>
                 <g fill="#3b0b0e" stroke="#3b0b0e" stroke-width="7" stroke-linejoin="round"><g transform="translate(756 208) rotate(17)"><rect x="-116" y="-31" width="232" height="62" rx="31"/><circle cx="-95" cy="-29" r="13"/><circle cx="-95" cy="29" r="13"/><circle cx="-48" cy="-29" r="13"/><circle cx="-48" cy="29" r="13"/><circle cx="0" cy="-29" r="13"/><circle cx="0" cy="29" r="13"/><circle cx="48" cy="-29" r="13"/><circle cx="48" cy="29" r="13"/><circle cx="95" cy="-29" r="13"/><circle cx="95" cy="29" r="13"/></g></g>
                 <g fill="#FFFFFF" stroke="none"><g transform="translate(756 208) rotate(17)"><rect x="-116" y="-31" width="232" height="62" rx="31"/><circle cx="-95" cy="-29" r="13"/><circle cx="-95" cy="29" r="13"/><circle cx="-48" cy="-29" r="13"/><circle cx="-48" cy="29" r="13"/><circle cx="0" cy="-29" r="13"/><circle cx="0" cy="29" r="13"/><circle cx="48" cy="-29" r="13"/><circle cx="48" cy="29" r="13"/><circle cx="95" cy="-29" r="13"/><circle cx="95" cy="29" r="13"/></g></g>
                 <path d="M684 222 C740 236 800 254 852 270" fill="none" stroke="#D9E4E9" stroke-width="9" stroke-linecap="round" opacity=".85"/>
-                <g fill="#3b0b0e" stroke="#3b0b0e" stroke-width="7" stroke-linejoin="round"><circle cx="926" cy="342" r="39"/><circle cx="963.0" cy="342.0" r="15"/><circle cx="952.2" cy="368.2" r="15"/><circle cx="926.0" cy="379.0" r="15"/><circle cx="899.8" cy="368.2" r="15"/><circle cx="889.0" cy="342.0" r="15"/><circle cx="899.8" cy="315.8" r="15"/><circle cx="926.0" cy="305.0" r="15"/><circle cx="952.2" cy="315.8" r="15"/></g>
-                <g fill="#FFFFFF" stroke="none"><circle cx="926" cy="342" r="39"/><circle cx="963.0" cy="342.0" r="15"/><circle cx="952.2" cy="368.2" r="15"/><circle cx="926.0" cy="379.0" r="15"/><circle cx="899.8" cy="368.2" r="15"/><circle cx="889.0" cy="342.0" r="15"/><circle cx="899.8" cy="315.8" r="15"/><circle cx="926.0" cy="305.0" r="15"/><circle cx="952.2" cy="315.8" r="15"/></g>
-                <circle cx="926" cy="342" r="39" fill="#D3DFE5"/>
-                <circle cx="920" cy="336" r="35" fill="#FFFFFF"/>
+                <g fill="#3b0b0e" stroke="#3b0b0e" stroke-width="7" stroke-linejoin="round"><circle cx="926" cy="324" r="39"/><circle cx="963.0" cy="324.0" r="15"/><circle cx="952.2" cy="350.2" r="15"/><circle cx="926.0" cy="361.0" r="15"/><circle cx="899.8" cy="350.2" r="15"/><circle cx="889.0" cy="324.0" r="15"/><circle cx="899.8" cy="297.8" r="15"/><circle cx="926.0" cy="287.0" r="15"/><circle cx="952.2" cy="297.8" r="15"/></g>
+                <g fill="#FFFFFF" stroke="none"><circle cx="926" cy="324" r="39"/><circle cx="963.0" cy="324.0" r="15"/><circle cx="952.2" cy="350.2" r="15"/><circle cx="926.0" cy="361.0" r="15"/><circle cx="899.8" cy="350.2" r="15"/><circle cx="889.0" cy="324.0" r="15"/><circle cx="899.8" cy="297.8" r="15"/><circle cx="926.0" cy="287.0" r="15"/><circle cx="952.2" cy="297.8" r="15"/></g>
+                <circle cx="926" cy="324" r="39" fill="#D3DFE5"/>
+                <circle cx="920" cy="318" r="35" fill="#FFFFFF"/>
             </g>
         </svg>
         <span class="turma-badge" id="turmaBadge" role="button" tabindex="0">
