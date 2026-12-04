@@ -2131,6 +2131,209 @@ function soltarConfeteHonra() {
 }
 
 /* ============================================================
+   22) NOTIFICAÇÕES PUSH (OneSignal)
+   O SDK só é baixado quando o colaborador toca em "Ativar" (ou já tinha ativado antes). Quem não ativa
+   nunca conecta a nenhum serviço externo. Ao ativar, enviamos só tags de turma/grupo/região (sem nome nem matrícula).
+   Para ligar o recurso em um endereço: preencha o App ID dele em PUSH_APPS (OneSignal > Settings > Keys & IDs).
+   Cada endereço precisa do próprio app no OneSignal (o Site URL do app tem que ser igual ao endereço do site).
+   Endereço sem App ID (ou fora da lista): o recurso fica totalmente oculto.
+   ============================================================ */
+const PUSH_APPS = {
+  'lbb2026-2027.vercel.app': 'a78d5048-bafb-4995-93a2-4018690eee9b',   // oficial
+  'braunonlineteste.vercel.app': '853d0721-b6b5-455c-86c7-062c18cb3615'   // teste
+};
+function pushAppId() { return PUSH_APPS[location.hostname] || ''; }
+const PUSH_SDK_URL = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+let pushSdkPromise = null, pushScriptInjetado = false, pushUltimoErro = '';
+const PUSH_LIMITE_MS = 20000;
+let pushOS = null;   // objeto do OneSignal depois que o SDK inicia
+let pushViolacoes = [], pushOuvindoViolacoes = false;
+function pushOuvirViolacoes() {
+  if (pushOuvindoViolacoes) return; pushOuvindoViolacoes = true;
+  document.addEventListener('securitypolicyviolation', function (e) {
+    if (pushViolacoes.length < 6) pushViolacoes.push((e.violatedDirective || '?') + ' bloqueou ' + (e.blockedURI || '?'));
+  });
+}
+function pushDiagnostico() {
+  const regs = (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) ? navigator.serviceWorker.getRegistrations() : Promise.resolve([]);
+  const rede = new Promise(function (resolve) {
+    const t = setTimeout(function () { resolve('sem resposta'); }, 6000);
+    try { fetch('https://api.onesignal.com/', { mode: 'no-cors', cache: 'no-store' }).then(function () { clearTimeout(t); resolve('ok'); }, function () { clearTimeout(t); resolve('bloqueada'); }); }
+    catch (x) { clearTimeout(t); resolve('bloqueada'); }
+  });
+  return Promise.all([regs.catch(function () { return []; }), rede]).then(function (r) {
+    const ws = r[0].map(function (g) { return g.scope.replace(location.origin, '') + ' (' + (g.active ? 'ativo' : g.waiting ? 'aguardando' : g.installing ? 'instalando' : '?') + ')'; });
+    let t = 'rede até o OneSignal: ' + r[1] + '; workers: ' + (ws.join(', ') || 'nenhum');
+    if (pushViolacoes.length) t += '; bloqueios de segurança: ' + pushViolacoes.join(' | ');
+    return t;
+  }).catch(function () { return ''; });
+}
+
+function pushDisponivel() { return !!pushAppId(); }
+function pushSuportado() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function pushEhIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function pushInstalado() { return window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); }
+function pushAtivoLocal() { return getStorageValue('braun_push_ativo') === '1' && 'Notification' in window && Notification.permission === 'granted'; }
+
+function pushTagsDoPerfil() {
+  const t = (getStorageValue('braun_turma_perfil') || '').trim();
+  if (!t) return null;
+  let regiao, grupo;
+  if (['A', 'B', 'C', 'D'].indexOf(t) > -1) { regiao = 'BR'; grupo = (t === 'A' || t === 'C') ? 'AC' : 'BD'; }
+  else if (t === '5x2') { regiao = '5x2'; grupo = '5x2'; }
+  else if (t.indexOf('1x1') === 0) { regiao = '1x1'; grupo = t; }
+  else { regiao = 'MNT'; grupo = (t === 'E' || t === 'G') ? 'EG' : 'FH'; }
+  return { turma: t, grupo: grupo, regiao: regiao };
+}
+function pushDescreverErro(e) {
+  const m = (e && (e.message || String(e))) || '';
+  if (m === 'sdk') return 'o serviço OneSignal não carregou (sem internet, rede bloqueando o serviço ou bloqueio de segurança)';
+  return (m || 'erro desconhecido').slice(0, 180);
+}
+// O init do OneSignal roda no máximo UMA vez por carregamento da página (rodar duas vezes dá "SDK already initialized").
+// Se o init falhar de verdade, tocar de novo mostra o MESMO erro original, que é o que precisamos para diagnosticar.
+function pushCarregarSDK() {
+  pushOuvirViolacoes();
+  if (!pushSdkPromise) {
+    pushSdkPromise = new Promise(function (resolve, reject) {
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(function (OneSignal) {
+        Promise.resolve(OneSignal.init({
+          appId: pushAppId(),
+          serviceWorkerPath: location.pathname.replace(/^\//, '').replace(/[^/]*$/, '') + 'push/onesignal/OneSignalSDKWorker.js',
+          serviceWorkerParam: { scope: location.pathname.replace(/[^/]*$/, '') + 'push/onesignal/' },
+          notifyButton: { enable: false }
+        })).then(function () { pushOS = OneSignal; resolve(OneSignal); }, function (e) {
+          if (/already initialized/i.test((e && e.message) || '')) { pushOS = OneSignal; resolve(OneSignal); } else reject(e);
+        });
+      });
+      if (!pushScriptInjetado) {
+        pushScriptInjetado = true;
+        const s = document.createElement('script');
+        s.src = PUSH_SDK_URL; s.defer = true;
+        s.onerror = function () { pushScriptInjetado = false; pushSdkPromise = null; reject(new Error('sdk')); };
+        document.head.appendChild(s);
+      }
+    });
+    pushSdkPromise.catch(function () {});
+  }
+  const p = pushSdkPromise;
+  return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('tempo esgotado ao conectar ao OneSignal (' + (PUSH_LIMITE_MS / 1000) + ' s)')); }, PUSH_LIMITE_MS); })]);
+}
+function pushSincronizarTags() {
+  if (!pushDisponivel() || !pushAtivoLocal()) return;
+  pushCarregarSDK().then(function (OneSignal) {
+    const tags = pushTagsDoPerfil();
+    if (tags) OneSignal.User.addTags(tags);
+  }).catch(function () {});
+}
+// Só considera "ativo" quando o OneSignal devolve o ID da inscrição (evita dizer que ativou sem ter registrado de verdade).
+function pushEsperarInscricao(OneSignal) {
+  return new Promise(function (resolve, reject) {
+    let n = 0;
+    (function checar() {
+      let id = ''; try { id = OneSignal.User.PushSubscription.id || ''; } catch (e) {}
+      if (id) return resolve(id);
+      if (++n > 16) return reject(new Error('inscrição não confirmada pelo OneSignal (confira o caminho do worker no painel do OneSignal)'));
+      setTimeout(checar, 500);
+    })();
+  });
+}
+function pushAtivar() {
+  if (!pushDisponivel()) return;
+  const btn = document.getElementById('pushBotao'); if (btn) btn.disabled = true;
+  pushCarregarSDK().then(function (OneSignal) {
+    return Promise.resolve(OneSignal.Notifications.requestPermission()).then(function () {
+      const ok = OneSignal.Notifications.permission === true || ('Notification' in window && Notification.permission === 'granted');
+      if (!ok) { toast('Notificações não permitidas.', 'erro'); return; }
+      return Promise.resolve(OneSignal.User.PushSubscription.optIn()).then(function () { return pushEsperarInscricao(OneSignal); }).then(function () {
+        const tags = pushTagsDoPerfil(); if (tags) OneSignal.User.addTags(tags);
+        setStorageValue('braun_push_ativo', '1');
+        toast('Avisos ativados neste aparelho.', 'sucesso');
+      });
+    });
+  }).then(function () { pushUltimoErro = ''; }, function (e) {
+    pushUltimoErro = pushDescreverErro(e);
+    try { console.warn('push:', e); } catch (x) {}
+    toast('Não foi possível ativar agora. Veja o motivo na tela.', 'erro');
+    return pushDiagnostico().then(function (d) { if (d) pushUltimoErro += ' [' + d + ']'; });
+  }).then(function () { renderPush(); setTimeout(renderPush, 2500); });
+}
+function pushDesativar() {
+  setStorageValue('braun_push_ativo', '0');
+  pushCarregarSDK().then(function (OneSignal) { return OneSignal.User.PushSubscription.optOut(); })
+    .catch(function () {}).then(function () { toast('Avisos desativados neste aparelho.', 'sucesso'); renderPush(); });
+}
+function openPush() {
+  closeHamburger(); renderPush(); focusModal('pushCard');
+  if (pushAtivoLocal() && !pushOS) pushCarregarSDK().then(function () { setTimeout(renderPush, 1500); }).catch(function () {});
+  else if (pushAtivoLocal()) setTimeout(renderPush, 1500);
+}
+function renderPush() {
+  const box = document.getElementById('pushConteudo'); if (!box) return;
+  const tags = pushTagsDoPerfil();
+  if (!pushSuportado()) {
+    box.innerHTML = '<p class="pg-lead">Este navegador não suporta notificações.</p>'; return;
+  }
+  if (pushEhIOS() && !pushInstalado()) {
+    box.innerHTML = '<p class="pg-lead">No iPhone, os avisos só funcionam com o app instalado.</p>' +
+      '<div class="pg-card"><span class="pg-ico roxo"><span class="material-symbols-outlined" aria-hidden="true">ios_share</span></span><div><p>Toque em <b>Compartilhar</b>, depois em <b>Adicionar à Tela de Início</b>, e abra o app por lá. Depois volte aqui para ativar. Requer iOS 16.4 ou mais novo.</p></div></div>';
+    return;
+  }
+  if ('Notification' in window && Notification.permission === 'denied') {
+    box.innerHTML = '<p class="pg-lead">As notificações estão bloqueadas para este app.</p>' +
+      '<div class="pg-card"><span class="pg-ico roxo"><span class="material-symbols-outlined" aria-hidden="true">notifications_off</span></span><div><p>Para ativar, abra as configurações do navegador (ou do app instalado), entre em <b>Notificações</b> e permita. Depois volte aqui.</p></div></div>';
+    return;
+  }
+  const ativo = pushAtivoLocal();
+  const aviso = tags ? '' : '<div class="pg-card" style="align-items:center;"><span class="pg-ico roxo"><span class="material-symbols-outlined" aria-hidden="true">badge</span></span><div><p>Preencha sua <b>turma</b> no Meu Perfil para receber os avisos certos.</p><button type="button" class="ct-btn secundario" style="margin-top:8px;padding:10px 14px;" data-action="open-perfil">Abrir Meu Perfil</button></div></div>';
+  if (ativo) {
+    box.innerHTML = '<p class="pg-lead">Avisos <b>ativos</b> neste aparelho.' + (tags ? ' Você recebe os avisos da turma <b>' + escapeHtml(tags.turma) + '</b> (grupo ' + escapeHtml(tags.grupo) + ').' : '') + '</p>' + aviso +
+      '<button type="button" id="pushBotao" class="ct-btn secundario" data-action="push-desativar">' + icoCt('notifications_off') + 'Desativar avisos</button>' +
+      '<p class="honra-nota">Os avisos chegam mesmo com o app fechado.</p>' + pushLinhaRegistro();
+  } else {
+    box.innerHTML = '<p class="pg-lead">Receba avisos importantes da sua turma e da sua área direto no celular, mesmo com o app fechado.</p>' + aviso +
+      '<button type="button" id="pushBotao" class="ct-btn primario" data-action="push-ativar">' + icoCt('notifications_active') + 'Ativar avisos</button>' +
+      '<p class="honra-nota"><b>Privacidade:</b> ao ativar, este aparelho é registrado no serviço OneSignal, que entrega as notificações. Enviamos só sua turma, grupo de escala e região (sem nome nem matrícula). Você pode desativar quando quiser.</p>' +
+      (pushUltimoErro ? '<p class="honra-nota" style="text-align:left;"><b>Detalhe técnico:</b> ' + escapeHtml(pushUltimoErro) + '. Se estiver no Wi-Fi da empresa, tente com os dados móveis.</p>' : '');
+  }
+}
+function pushInfoInscricao() {
+  if (!pushOS) return null;
+  try { const ps = pushOS.User.PushSubscription; return { id: ps.id || '' }; } catch (e) { return null; }
+}
+function pushRegistrarDeNovo() {
+  pushCarregarSDK().then(function (OneSignal) { return OneSignal.User.PushSubscription.optIn(); })
+    .catch(function (e) { pushUltimoErro = pushDescreverErro(e); })
+    .then(function () { setTimeout(renderPush, 1800); renderPush(); });
+}
+// Só no site de teste: mostra uma notificação local, sem passar pelo OneSignal. Separa "o Android mostra?" de "o OneSignal entrega?".
+function pushTesteLocal() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') { toast('A permissão de notificação não está concedida.', 'erro'); return; }
+  if (!navigator.serviceWorker) { toast('Este navegador não tem service worker.', 'erro'); return; }
+  Promise.race([navigator.serviceWorker.ready, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('sem service worker ativo')); }, 4000); })]).then(function (reg) {
+    return reg.showNotification('Braun OnLine', { body: 'Teste local: se você está vendo isto, o Android mostra as notificações.', tag: 'teste-local' });
+  }).then(function () { toast('Teste enviado. Olhe a barra de notificações.', 'sucesso'); })
+    .catch(function (e) { toast('Falhou: ' + pushDescreverErro(e), 'erro'); });
+}
+function pushLinhaRegistro() {
+  const info = pushInfoInscricao();
+  if (!info) return '<p class="honra-nota">Registro no serviço: verificando…</p>';
+  if (info.id) {
+    const teste = location.hostname === 'braunonlineteste.vercel.app';
+    return '<p class="honra-nota">Registro no serviço: <b>confirmado</b>' + (teste ? '<br>ID: <span style="user-select:all;word-break:break-all;">' + escapeHtml(info.id) + '</span>' : '') + '</p>' +
+      (teste ? '<button type="button" class="ct-btn secundario" style="padding:10px 14px;" data-action="push-teste-local">Testar notificação neste aparelho</button>' : '');
+  }
+  return '<p class="honra-nota">Registro no serviço: <b>pendente</b>. Se não mudar em alguns segundos, toque abaixo.</p>' +
+    '<button type="button" class="ct-btn secundario" style="padding:10px 14px;" data-action="push-registrar">Registrar de novo</button>';
+}
+function pushIniciar() {
+  if (!pushDisponivel() || !pushSuportado()) return;
+  const wrap = document.getElementById('drawerPush'); if (wrap) wrap.style.display = '';
+  if (pushAtivoLocal()) setTimeout(pushSincronizarTags, 4000);
+}
+
+/* ============================================================
    21) NOVIDADES
    ============================================================ */
 const novidadesData = [
@@ -2484,6 +2687,11 @@ const ACTION_MAP = {
   'cartilha-lista': voltarBibliotecaCartilhas,
   'open-conquistas': openConquistas,
   'open-honra': function () { openHonra(false); },
+  'open-push': openPush,
+  'push-ativar': pushAtivar,
+  'push-desativar': pushDesativar,
+  'push-registrar': pushRegistrarDeNovo,
+  'push-teste-local': pushTesteLocal,
   'honra-compartilhar': compartilharHonra,
   'honra-salvar': salvarHonra,
   'open-config': function () { closeHamburger(); openConfig(); },
@@ -2501,7 +2709,7 @@ const ACTION_MAP = {
   'import-backup': importarBackup,
   'save-ferias': saveFerias,
   'confirm-clear-ferias': confirmarClearFerias,
-  'save-perfil-fechar': function () { salvarDadosPerfil(); closeAllModals(); },
+  'save-perfil-fechar': function () { salvarDadosPerfil(); pushSincronizarTags(); closeAllModals(); },
   'votar': abrirFormularioVotacao,
   'votar-novamente': voltarAoVoto,
   'enviar-pedido': enviarPedidoEmail,
@@ -2602,6 +2810,7 @@ function iniciarApp() {
   safeRun('atualizarNovidadesUI', atualizarNovidadesUI);
   safeRun('atualizarTituloMes', atualizarTituloMes);
   safeRun('atualizarBannerAvisos', atualizarBannerAvisos);
+  safeRun('pushIniciar', pushIniciar);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarApp);
 else iniciarApp();
