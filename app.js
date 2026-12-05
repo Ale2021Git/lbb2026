@@ -2228,13 +2228,14 @@ function pushSincronizarTags() {
   }).catch(function () {});
 }
 // Só considera "ativo" quando o OneSignal devolve o ID da inscrição (evita dizer que ativou sem ter registrado de verdade).
-function pushEsperarInscricao(OneSignal) {
+function pushEsperarInscricao(OneSignal, ms) {
+  const tentativas = Math.ceil((ms || 8000) / 500);
   return new Promise(function (resolve, reject) {
     let n = 0;
     (function checar() {
       let id = ''; try { id = OneSignal.User.PushSubscription.id || ''; } catch (e) {}
       if (id) return resolve(id);
-      if (++n > 16) return reject(new Error('inscrição não confirmada pelo OneSignal (confira o caminho do worker no painel do OneSignal)'));
+      if (++n > tentativas) return reject(new Error('inscrição não confirmada pelo OneSignal (confira o caminho do worker no painel do OneSignal)'));
       setTimeout(checar, 500);
     })();
   });
@@ -2246,7 +2247,10 @@ function pushAtivar() {
     return Promise.resolve(OneSignal.Notifications.requestPermission()).then(function () {
       const ok = OneSignal.Notifications.permission === true || ('Notification' in window && Notification.permission === 'granted');
       if (!ok) { toast('Notificações não permitidas.', 'erro'); return; }
-      return Promise.resolve(OneSignal.User.PushSubscription.optIn()).then(function () { return pushEsperarInscricao(OneSignal); }).then(function () {
+      // Ao permitir, o OneSignal já cria a inscrição sozinho. Só chamamos optIn se ela não aparecer, para não registrar duas vezes (aviso de boas-vindas duplicado).
+      return pushEsperarInscricao(OneSignal, 4000).catch(function () {
+        return Promise.resolve(OneSignal.User.PushSubscription.optIn()).then(function () { return pushEsperarInscricao(OneSignal); });
+      }).then(function () {
         const tags = pushTagsDoPerfil(); if (tags) OneSignal.User.addTags(tags);
         setStorageValue('braun_push_ativo', '1');
         toast('Avisos ativados neste aparelho.', 'sucesso');
@@ -2327,6 +2331,25 @@ function pushLinhaRegistro() {
   return '<p class="honra-nota">Registro no serviço: <b>pendente</b>. Se não mudar em alguns segundos, toque abaixo.</p>' +
     '<button type="button" class="ct-btn secundario" style="padding:10px 14px;" data-action="push-registrar">Registrar de novo</button>';
 }
+
+/* Pedido de permissão no momento certo: não pedimos nada ao abrir o app. Só depois que o colega escolhe a turma pela primeira vez
+   aparece um aviso curto explicando para que serve; o pedido do navegador só vem se ele tocar em "Ativar avisos". Aparece uma vez por aparelho. */
+function pushOfertaElegivel() {
+  return pushDisponivel() && pushSuportado() && !(pushEhIOS() && !pushInstalado()) &&
+    'Notification' in window && Notification.permission === 'default' && !pushAtivoLocal() &&
+    getStorageValue('braun_push_oferta') !== '1';
+}
+function pushOferecerAposTurma() {
+  if (!pushOfertaElegivel()) return;
+  setStorageValue('braun_push_oferta', '1');
+  setTimeout(function () {
+    const el = document.getElementById('pushOferta'); if (!el) return;
+    el.classList.add('aberto');
+    const b = el.querySelector('[data-action="push-oferta-ativar"]'); if (b) b.focus();
+  }, 700);
+}
+function pushOfertaFechar() { const el = document.getElementById('pushOferta'); if (el) el.classList.remove('aberto'); }
+function pushOfertaAtivar() { pushOfertaFechar(); pushAtivar(); }
 function pushIniciar() {
   if (!pushDisponivel() || !pushSuportado()) return;
   const wrap = document.getElementById('drawerPush'); if (wrap) wrap.style.display = '';
@@ -2691,6 +2714,8 @@ const ACTION_MAP = {
   'push-ativar': pushAtivar,
   'push-desativar': pushDesativar,
   'push-registrar': pushRegistrarDeNovo,
+  'push-oferta-ativar': pushOfertaAtivar,
+  'push-oferta-fechar': pushOfertaFechar,
   'push-teste-local': pushTesteLocal,
   'honra-compartilhar': compartilharHonra,
   'honra-salvar': salvarHonra,
@@ -2709,7 +2734,11 @@ const ACTION_MAP = {
   'import-backup': importarBackup,
   'save-ferias': saveFerias,
   'confirm-clear-ferias': confirmarClearFerias,
-  'save-perfil-fechar': function () { salvarDadosPerfil(); pushSincronizarTags(); closeAllModals(); },
+  'save-perfil-fechar': function () {
+    const turmaAntes = (getStorageValue('braun_turma_perfil') || '').trim();
+    salvarDadosPerfil(); pushSincronizarTags(); closeAllModals();
+    if (!turmaAntes && (getStorageValue('braun_turma_perfil') || '').trim()) pushOferecerAposTurma();
+  },
   'votar': abrirFormularioVotacao,
   'votar-novamente': voltarAoVoto,
   'enviar-pedido': enviarPedidoEmail,
