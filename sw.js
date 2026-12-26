@@ -20,9 +20,13 @@ const PRECACHE_CORE = [
 
 // Opcionais: se algum não existir, a instalação continua
 const PRECACHE_OPTIONAL = [
+  './push.js',
   './offline.html',
   './icon-192.png',
-  './qr-code.png'
+  './qr-code.png',
+  './vencedores.json',
+  './native.css',
+  './native.js'
 ];
 
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -31,8 +35,9 @@ const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(PRECACHE_CORE);
-    await Promise.allSettled(PRECACHE_OPTIONAL.map((url) => cache.add(url)));
+    // cache: 'reload' ignora o cache HTTP do navegador/GitHub Pages: sem isso, uma atualização podia guardar arquivos antigos por alguns minutos
+    await cache.addAll(PRECACHE_CORE.map((url) => new Request(url, { cache: 'reload' })));
+    await Promise.allSettled(PRECACHE_OPTIONAL.map((url) => cache.add(new Request(url, { cache: 'reload' }))));
     await self.skipWaiting();
   })());
 });

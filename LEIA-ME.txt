@@ -1,0 +1,67 @@
+Braun OnLine - versao 2026.12.25a  (pacote para o app OFICIAL)
+==============================================================
+
+1) SOBE NO REPOSITORIO DO APP OFICIAL
+   index.html           (substitui)
+   app.js               (substitui)
+   boot.js              (substitui)  <- versao do app: 2026.12.25a
+   sw.js                (substitui)
+   robots.txt           (NOVO, na raiz, SO no app oficial: libera o Google e esconde /fotos/; aponta o sitemap)
+   sitemap.xml          (NOVO, na raiz, SO no app oficial: lista a pagina para o Google)
+   native.css           (NOVO, na raiz: visual e animacoes de app nativo)
+   native.js            (NOVO, na raiz: transicoes, botao voltar, gestos, vibracao, aviso de conexao)
+   vencedores.json      (NOVO, na raiz do site: dados da Galeria de Vencedores)
+   fotos/vencedores/    (NOVA pasta: fotos dos vencedores; ver o LEIA-ME dentro dela)
+
+   NAO sobe: apps-script-votacao.gs (copia do codigo do Apps Script) e este LEIA-ME.
+   NAO mexer: manifest, icones, arquivos do OneSignal e demais arquivos do site.
+   O app.js escolhe sozinho o OneSignal do site oficial ou do teste pelo endereco; nao precisa editar.
+
+2) ANTES DE PUBLICAR (Google)
+   [ ] Apps Script: codigo completo colado e salvo; implantacao do aplicativo da Web na ultima versao
+       (Implantar > Gerenciar implantacoes > lapis > Nova versao > Implantar).
+   [ ] Planilha "Votos - Colaborador do Mes": apagar as linhas de TESTE (deixar so o cabecalho).
+   [ ] Formulario antigo: Respostas > Excluir todas as respostas (o script ainda confere os votos
+       do formulario por matricula) e desativar "Aceitando respostas".
+   [ ] E-mail corporativo: quando liberarem, trocar o DESTINO (linha 1 do script), salvar E fazer
+       uma NOVA VERSAO da implantacao (o e-mail e enviado pelo aplicativo da Web).
+
+3) DEPOIS DE PUBLICAR
+   [ ] Abrir o app, aceitar o banner de atualizacao e conferir no rodape do menu: "Versao 2026.12.25a".
+   [ ] Votar uma vez com uma matricula de teste, ver "Voto registrado", e depois apagar essa linha na planilha.
+   [ ] Menu > Galeria de Vencedores abre (todos os meses "A definir" ate cadastrar).
+
+4) O QUE ESTA NESTA VERSAO
+   - Votacao do Colaborador do Mes DENTRO do app (sem Google Forms): o servidor confere matricula e aparelho;
+     o mesmo aparelho nao vota duas vezes mesmo trocando a matricula; so turmas A, B, C e D votam.
+     Votos vao para uma planilha criada pelo script; o e-mail sai so com turma e voto (sem matricula).
+     Depois do voto, o item do menu fica esmaecido e a aba nao abre ate o dia 1 do mes seguinte.
+   - Apuracao: aba "Apuracao" na planilha (funcao criarApuracao) com o mais votado de cada turma (4 finalistas)
+     e o ranking de cada turma. O vencedor final (escolha da gerencia) entra na galeria.
+   - Galeria de Vencedores: 12 cartoes (janeiro a dezembro), foto ampliavel; dados em vencedores.json.
+   - Aviso de push por turma: cartao "Receber avisos da sua turma?" (a partir da 2a abertura, com a turma preenchida).
+   - Layout adaptado a celular pequeno, paisagem, tablet e PC (barra lateral e duas colunas no PC, com mouse).
+   - Logotipo sem o slogan "Sharing Expertise"; selo do menu so com 2026/2027; versao do app escrita no rodape do menu.
+   - Calendario: removidos os selos "N trabalho / N folga / N feriado" acima da grade do mes (ficam so os de ferias e os do modo feriados).
+   - sw.js: pre-cache sempre da rede (a atualizacao nao guarda arquivos antigos); consulta ao Google nao passa pelo service worker.
+
+4b) BUSCA NO GOOGLE (index.html + robots.txt + sitemap.xml)
+   - index.html: descricao, endereco canonico, Open Graph e dados estruturados (WebApplication) para o endereco oficial.
+   - Depois de publicar: Search Console > Sitemaps > adicionar "sitemap.xml"; Inspecao de URL > Solicitar indexacao.
+   - NAO subir robots.txt/sitemap.xml no site de TESTE (o canonico ja aponta para o oficial).
+
+5) MODO APP NATIVO (native.css + native.js)
+   - Telas entram como no celular: iPhone empurra da direita (a tela de baixo recua); Android faz "fade through";
+     tablet/PC abre janela com zoom suave. Menu lateral com a curva do sistema e fundo que desvanece.
+   - Botao/gesto de voltar do sistema fecha a tela ou o menu, em vez de sair do app.
+   - Troca de escala (abas) com transicao lateral; arrastar o calendario para o lado troca o mes;
+     arrastar o menu para a esquerda fecha.
+   - Resposta ao toque (encolhe ao apertar), onda de toque no Android, vibracao leve, icone da aba preenchido.
+   - Barra de status acompanha a cor da tela; aviso "Sem conexao/Conectado"; carregamento com esqueleto na galeria;
+     botao Votar mostra "Enviando...".
+   - DESLIGAR se algo incomodar: abrir o app com ?nativo=0 no endereco (religar: ?nativo=1). Vibracao: chave braun_haptico = 0.
+
+6) PARA REPETIR TESTES NUM APARELHO
+   Apagar do armazenamento do navegador as chaves: braun_voto_mes, braun_device_id, braun_push_oferta.
+
+ATENCAO: o app e o script foram verificados por analise de codigo e testes simulados; confira num celular real.

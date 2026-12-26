@@ -1,13 +1,26 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://onesignal.com https://*.onesignal.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.onesignal.com https://onesignal.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://onesignal.com https://*.onesignal.com; connect-src 'self' https://onesignal.com https://*.onesignal.com;
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://onesignal.com https://*.onesignal.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.onesignal.com https://onesignal.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://onesignal.com https://*.onesignal.com; connect-src 'self' https://onesignal.com https://*.onesignal.com https://script.google.com https://script.googleusercontent.com;
    frame-src https://onesignal.com https://*.onesignal.com; base-uri 'self'; form-action 'self';">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
 <meta name="theme-color" content="#00A97A">
 <title>Braun OnLine 2026/2027</title>
-<meta name="description" content="Aplicativo de escala para colaboradores Braun - ECOFLAC, MANUTENÇÃO, 1x1 e MEDICAL">
+<meta name="description" content="Escala Braun OnLine 2026/2027: calendário de trabalho, folgas e feriados dos turnos ECOFLAC, Manutenção, Medical e 1x1.">
+<link rel="canonical" href="https://lbb2026-2027.vercel.app/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Braun OnLine">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Braun OnLine 2026/2027">
+<meta property="og:description" content="Escala Braun OnLine 2026/2027: calendário de trabalho, folgas e feriados dos turnos ECOFLAC, Manutenção, Medical e 1x1.">
+<meta property="og:url" content="https://lbb2026-2027.vercel.app/">
+<meta property="og:image" content="https://lbb2026-2027.vercel.app/maskable_icon_x192.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Braun OnLine 2026/2027">
+<meta name="twitter:description" content="Escala Braun OnLine 2026/2027: calendário de trabalho, folgas e feriados dos turnos ECOFLAC, Manutenção, Medical e 1x1.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Braun OnLine 2026/2027", "url": "https://lbb2026-2027.vercel.app/", "description": "Escala Braun OnLine 2026/2027: calendário de trabalho, folgas e feriados dos turnos ECOFLAC, Manutenção, Medical e 1x1.", "applicationCategory": "BusinessApplication", "operatingSystem": "Android, iOS, Windows, macOS, Linux", "inLanguage": "pt-BR", "image": "https://lbb2026-2027.vercel.app/maskable_icon_x192.png"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="manifest" href="manifest.json">
@@ -797,6 +810,7 @@
     .mes-nav-title { text-transform: none; }
     .mes-container { min-height: 440px; }
     .mes-resumo { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 6px 0 6px; }
+    .mes-resumo:empty { display: none; }
     .mes-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 800; background: var(--bg); border: 1.5px solid var(--border); color: var(--text); }
     .mes-chip b { font-weight: 900; font-size: 0.95rem; }
     .mes-chip.t b { color: var(--accent-txt); }
@@ -864,18 +878,6 @@
     @keyframes confete-cai { to { transform: translate3d(var(--dx), 108vh, 0) rotate(var(--rot)); } }
     @media (prefers-reduced-motion: reduce) { .honra-confete { display: none; } }
 
-    /* ===== Aviso de permissão de notificações (depois da 1ª escolha de turma) ===== */
-    .push-oferta { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 1700; display: none; gap: 12px; align-items: flex-start; background: var(--card); color: var(--text); border: 1.5px solid var(--border); border-radius: 20px; padding: 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.28); }
-    .push-oferta.aberto { display: flex; animation: pushOfertaEntra 0.35s ease both; }
-    @keyframes pushOfertaEntra { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-    .push-oferta-ico { width: 44px; height: 44px; border-radius: 14px; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .push-oferta-corpo { flex: 1; min-width: 0; }
-    .push-oferta-titulo { font-weight: 900; font-size: 1.02rem; margin-bottom: 4px; }
-    .push-oferta-corpo p { margin: 0 0 12px 0; font-size: 0.88rem; line-height: 1.45; opacity: 0.85; }
-    .push-oferta-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
-    .push-oferta-acoes .ct-btn { width: auto; flex: 1; margin: 0; padding: 11px 14px; }
-    @media (prefers-reduced-motion: reduce) { .push-oferta.aberto { animation: none; } }
-
     /* ===== Neve caindo do cabeçalho ao rodapé (tema de Natal) ===== */
     #neve { display: none; }
     html.natal #neve { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 1100; pointer-events: none; overflow: hidden;
@@ -940,7 +942,154 @@
     html.dark-mode #neve .n2 { opacity: .8; }
     html.dark-mode #neve .n3 { opacity: .55; }
     html.natal.dark-mode .tab-bar::before { opacity: .55; }
+
+    /* ============================================================
+       ADAPTAÇÃO A QUALQUER DISPOSITIVO
+       Celular pequeno/grande, tablet, desktop, paisagem, entalhes (safe-area) e dobráveis.
+       No celular em retrato nada muda; acima de 640px o app vira uma coluna centralizada.
+       ============================================================ */
+    :root { --app-w: 640px; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body { min-height: 100vh; min-height: 100dvh; }
+
+    /* Coluna central + respeito aos entalhes laterais (paisagem). Barras seguem de ponta a ponta, com o conteúdo alinhado à coluna. */
+    main#main-content {
+        box-sizing: border-box; max-width: var(--app-w); margin: 0 auto;
+        padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+    }
+    header {
+        padding-left: max(18px, env(safe-area-inset-left, 0px), calc((100% - var(--app-w)) / 2 + 18px));
+        padding-right: max(18px, env(safe-area-inset-right, 0px), calc((100% - var(--app-w)) / 2 + 18px));
+    }
+    .tab-bar {
+        box-sizing: border-box;
+        padding-left: max(env(safe-area-inset-left, 0px), calc((100% - var(--app-w)) / 2));
+        padding-right: max(env(safe-area-inset-right, 0px), calc((100% - var(--app-w)) / 2));
+    }
+    #update-banner { max-width: var(--app-w); margin: 0 auto; }
+    #btn-flutuante-novidades { right: max(20px, calc((100vw - var(--app-w)) / 2 + 20px)); }
+
+    /* O cartão do mês tem altura mínima; com células maiores (telas largas) ela cresce junto para não cortar a última semana. */
+    .mes-container { min-height: max(440px, calc(0.86 * min(100vw, var(--app-w)) + 70px)); }
+
+    /* Celulares pequenos (até 360px) */
+    @media (max-width: 360px) {
+        .clock { font-size: 2.3em; }
+        .status-msg { font-size: 1.05em; }
+        .sticky-header-block { padding: 0 10px; }
+        .mes-container { margin-left: 6px; margin-right: 6px; }
+        .mes-nav-title { font-size: 0.95em; }
+        .grid { grid-template-columns: 26px repeat(7, 1fr); gap: 6px 4px; }
+        .dia { font-size: 0.95em; border-width: 2.2px; }
+        .tab { font-size: 0.6em; }
+        .tab .material-symbols-outlined { font-size: 23px; }
+    }
+
+    /* Tablet e desktop: abas em coluna centralizada, no lugar de tela cheia esticada */
+    @media (min-width: 700px) {
+        .bottom-modal {
+            left: 50%; right: auto; width: var(--app-w);
+            transform: translate(-50%, 100%); box-shadow: 0 0 60px rgba(0,0,0,0.35);
+        }
+        .bottom-modal.show { transform: translate(-50%, 0); }
+    }
+
+    /* Mouse: feedback ao passar por cima */
+    @media (hover: hover) and (pointer: fine) {
+        .dia:hover, .tab:hover, .mes-nav-btn:hover, .drawer-item:hover, .tp-chip:hover { filter: brightness(1.08); }
+    }
+
+    /* Celular deitado (paisagem, pouca altura): cabeçalho compacto, painel rola junto, barra inferior menor */
+    @media (orientation: landscape) and (max-height: 520px) {
+        body { padding-bottom: 70px; }
+        header { padding-top: calc(env(safe-area-inset-top, 0px) + 8px); padding-bottom: 8px; }
+        .brand-logo-svg { height: 28px; }
+        .sticky-header-block { position: static; }
+        .mes-container { scroll-margin-top: 80px !important; }
+        .tab-bar { height: 56px; }
+        .tab { font-size: 0.6em; }
+        .tab .material-symbols-outlined { font-size: 22px; }
+        #toast-container { bottom: 70px; }
+        #btn-flutuante-novidades { bottom: 70px; }
+        .drawer-brand { padding-top: calc(env(safe-area-inset-top, 0px) + 16px); }
+        .welcome-screen { padding-top: calc(env(safe-area-inset-top, 0px) + 20px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+        .w-logo svg { width: 120px; }
+    }
+
+    /* ============================================================
+       VERSÃO PC (layout exclusivo)
+       Só ativa em tela larga (1100px+) COM mouse. Celular e tablet (toque) continuam com o layout acima.
+       Barra lateral de escalas + painel fixo (relógio/status/avisos) à esquerda + calendário à direita.
+       ============================================================ */
+    @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+        :root { --side-w: 210px; }
+        body { padding-bottom: 32px; }
+
+        /* Barra lateral (as mesmas abas, na vertical) */
+        .tab-bar {
+            top: 0; bottom: 0; left: 0; right: auto; width: var(--side-w); height: auto;
+            flex-direction: column; justify-content: flex-start; gap: 6px;
+            padding: 28px 12px 24px 12px; border-top: none; border-right: 1px solid var(--bar-border);
+        }
+        .tab {
+            flex: 0 0 auto; flex-direction: row; justify-content: flex-start; gap: 14px;
+            padding: 14px 16px; border-radius: 12px; font-size: 0.82em; letter-spacing: 0.04em;
+        }
+        .tab .material-symbols-outlined { font-size: 24px; }
+        .tab:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .tab.active { background: rgba(255,255,255,0.14); color: #fff; }
+        html.natal .tab-bar::before { display: none; }
+
+        /* Cabeçalho ao lado da barra lateral (rola junto com a página) */
+        header { margin-left: var(--side-w); position: static; padding: 18px 32px; }
+
+        /* Duas colunas: painel à esquerda (fixo ao rolar) e calendário à direita */
+        main#main-content {
+            margin: 0 0 0 var(--side-w); max-width: none; padding: 24px 32px 0;
+            display: grid; grid-template-columns: 360px minmax(0, 640px); justify-content: center;
+            gap: 32px; align-items: start;
+        }
+        .sticky-header-block { position: sticky; top: 20px; padding: 0; grid-column: 1; grid-row: 1; }
+        #calendario-box { grid-column: 2; grid-row: 1; min-width: 0; }
+        .mes-container { margin: 0 0 28px 0; scroll-margin-top: 24px !important; min-height: max(440px, calc(0.86 * min(640px, 100vw - 666px) + 70px)); }
+        #calendario-box > .mes-container:first-child { margin-top: 0; }
+
+        /* Abas internas como janela centralizada, com cantos arredondados */
+        .bottom-modal { top: 24px; bottom: 24px; height: auto; width: min(760px, calc(100vw - 48px)); border-radius: 20px; }
+
+        /* Elementos flutuantes */
+        #btn-flutuante-novidades { right: 32px; bottom: 32px; }
+        #toast-container { bottom: 32px; }
+        #update-banner { left: var(--side-w); max-width: none; margin: 0; }
+
+        /* Modo só-feriados esconde a barra lateral: devolve o espaço */
+        html.modo-feriados header, html.modo-feriados main#main-content { margin-left: 0; }
+        html.modo-feriados #update-banner { left: 0; }
+    }
+    .drawer-item.concluido { opacity: 0.55; }
+
+    /* Galeria de vencedores */
+    .gal-anos { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+    .gal-ano { border: 1.5px solid var(--border); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 16px; font-weight: 800; font-size: 0.85rem; cursor: pointer; font-family: inherit; }
+    .gal-ano.ativo { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .gal-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (min-width: 560px) { .gal-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .gal-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; text-align: center; font-family: inherit; color: inherit; width: 100%; box-sizing: border-box; }
+    button.gal-card { cursor: pointer; }
+    .gal-card.vazio { opacity: 0.6; }
+    .gal-mes { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-txt); }
+    .gal-foto { width: 100%; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; background: var(--bg); display: flex; align-items: center; justify-content: center; }
+    .gal-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .gal-ini { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: var(--primary); color: #fff; font-size: 2.2rem; font-weight: 900; }
+    .gal-foto .material-symbols-outlined { font-size: 2.4rem; opacity: 0.35; }
+    .gal-nome { font-weight: 900; font-size: 0.92rem; line-height: 1.2; min-height: 2.4em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .gal-turma { font-size: 0.75rem; opacity: 0.7; font-weight: 700; min-height: 1.1em; }
+    .gal-zoom { position: fixed; inset: 0; z-index: 4000; background: rgba(0, 0, 0, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; gap: 12px; text-align: center; color: #fff; cursor: zoom-out; }
+    .gal-zoom img { max-width: 100%; max-height: 68vh; border-radius: 16px; object-fit: contain; }
+    .gal-zoom-nome { font-weight: 900; font-size: 1.3rem; }
+    .gal-zoom-sub { opacity: 0.85; font-weight: 700; }
 </style>
+<link rel="stylesheet" href="native.css">
 </head>
 <body>
 <div id="welcomeScreen" class="welcome-screen" data-action="go-greeting" role="button" tabindex="0" aria-label="Boas-vindas. Toque para continuar">
@@ -978,8 +1127,8 @@
 
 <header>
     <div class="brand-container">
-        <svg version="1.1" viewBox="0 0 172 42" class="brand-logo-svg" role="img" aria-label="B|BRAUN Sharing Expertise">
-            <title>B|BRAUN - Sharing Expertise</title>
+        <svg version="1.1" viewBox="0 -7.9 172 42" class="brand-logo-svg" role="img" aria-label="B|BRAUN">
+            <title>B|BRAUN</title>
             <g fill="#FFFFFF">
                 <path d="M46.8,3.1c5.2,0,5.4,4.5,5.4,4.5c0,4.7-4,4.6-4,4.6c5.8,0,5.6,5.4,5.6,5.4c0,6.4-7.7,6.1-7.7,6.1H32.2c0,0,1.6-0.4,1.6-1.9V5.1c0-1.5-1.5-2-1.5-2H46.8z M40.4,6.6v13.4h3.9c0,0,3.4,0,3.2-2.9c0,0,0-2.4-6.3-5.1h2.5c0,0,2.7,0.1,2.7-2.8c0-2.7-2.9-2.7-2.9-2.7L40.4,6.6z"/>
                 <path d="M14.5,3.1c5.2,0,5.4,4.5,5.4,4.5c0,4.7-4,4.6-4,4.6c5.8,0,5.6,5.4,5.6,5.4c0,6.4-7.7,6.1-7.7,6.1H0c0,0,1.6-0.4,1.6-1.9V5.1c0-1.5-1.5-2-1.5-2H14.5z M8.1,6.6v13.4H12c0,0,3.4,0,3.2-2.9c0,0,0-2.4-6.3-5.1h2.5c0,0,2.7,0.1,2.7-2.8c0-2.7-2.9-2.7-2.9-2.7L8.1,6.6z"/>
@@ -989,25 +1138,7 @@
                 <path d="M126.2,3.1c0,0,1.6,0.3,1.6,2.2v16.3c0,1.7-1.6,2.1-1.6,2.1h6.5V12.9l8.3,9.1c0,0,1.1,1.6,3.5,1.6h3.1V5.4c0,0,0.2-2.3-1.9-2.3H141c0,0,1.5,0.4,1.5,2.1v8.7L133,3.1H126.2z"/>
                 <rect x="26.5" width="0.8" height="26.2"/>
             </g>
-            <g fill="#FFFFFF">
-                <path d="M37.6,36.3c1,0.6,2.2,1.2,2.2,2.8c0,2.1-1.7,2.9-3.6,2.9c-1.1,0-2.1-0.3-2.4-0.3v-1.2c0.2,0.1,1.2,0.5,2.5,0.5c1.3,0,2.2-0.6,2.2-1.7c0-1.2-0.9-1.6-1.7-2.1l-0.9-0.5c-0.9-0.5-2.2-1.1-2.2-2.6c0-1.8,1.4-2.6,3.3-2.6c1,0,1.8,0.2,2.1,0.3v1.1c-0.3-0.1-1.1-0.4-2.2-0.4C35.7,32.4,35,33,35,34c0,0.9,0.9,1.4,1.7,1.8L37.6,36.3z"/>
-                <polygon points="48.2,31.6 48.2,36.1 44,36.1 44,31.6 42.8,31.6 42.8,41.8 44,41.8 44,37 48.2,37 48.2,41.8 49.4,41.8 49.4,31.6"/>
-                <path d="M56,32.7L56,32.7l1.5,5h-3L56,32.7z M55.3,31.6l-3.3,10.2h1.2l1-3.2h3.6l1,3.2H60l-3.3-10.2H55.3z"/>
-                <path d="M63.9,32.6h0.9c1.2,0,2.6,0,2.6,1.7c0,1.7-1.4,2-2.8,2h-0.6V32.6z M62.8,41.8h1.2v-4.5H65c1.6,0,1.9,0.7,2.2,2.2l0.5,2.4h1.2L68.2,39c-0.2-1.1-0.4-1.9-1.8-2.3v0c0.9-0.2,2.1-0.7,2.1-2.6c0-2.5-2.6-2.6-3.3-2.6h-2.5V41.8z"/>
-                <rect x="72.1" y="31.6" width="1.2" height="10.2"/>
-                <polygon points="82.9,31.6 82.9,40.3 82.9,40.3 78.7,31.6 77.2,31.6 77.2,41.8 78.3,41.8 78.3,33.2 78.3,33.2 82.5,41.8 84,41.8 84,31.6"/>
-                <path d="M94.4,41c-0.3,0.2-1.3,1-2.9,1c-3.2,0-4.1-2.6-4.1-5.6c0-2.6,1-4.9,3.8-4.9c2,0,3.3,1.2,3.3,2.9h-1.3c0-0.9-0.5-2-2-2c-2.1,0-2.6,2.1-2.6,4c0,2,0.3,4.6,2.7,4.6c1,0,1.7-0.4,1.9-0.6V37h-2.3v-1h3.5V41z"/>
-                <polygon points="103.1,31.6 103.1,41.8 108.2,41.8 108.2,40.9 104.3,40.9 104.3,37 107.9,37 107.9,36 104.3,36 104.3,32.6 108.1,32.6 108.1,31.6"/>
-                <polygon points="116.4,31.6 114.1,35.4 111.9,31.6 110.6,31.6 113.5,36.5 110.3,41.8 111.5,41.8 114.1,37.5 116.7,41.8 118,41.8 114.8,36.5 117.6,31.6"/>
-                <path d="M121.5,32.6h1c0.8,0,2.3,0,2.3,1.9c0,1.2-0.6,1.8-2.1,1.8h-1.2V32.6z M120.3,41.8h1.2v-4.6h1.2c1.9,0,3.2-0.8,3.2-2.8c0-2.8-2.4-2.8-2.4-2.8h-2.4V41.8z"/>
-                <polygon points="128.8,31.6 128.8,41.8 133.9,41.8 133.9,40.9 130,40.9 130,37 133.6,37 133.6,36 130,36 130,32.6 133.7,32.6 133.7,31.6"/>
-                <path d="M138.1,32.6h0.9c1.2,0,2.6,0,2.6,1.7c0,1.7-1.4,2-2.8,2h-0.6V32.6z M137,41.8h1.2v-4.5h1.1c1.6,0,1.9,0.7,2.2,2.2l0.5,2.4h1.2l-0.6-2.8c-0.2-1.1-0.4-1.9-1.8-2.3v0c0.9-0.2,2.1-0.7,2.1-2.6c0-2.5-2.6-2.6-3.3-2.6h-2.5V41.8z"/>
-                <polygon points="145,31.6 145,32.6 147.5,32.6 147.5,41.8 148.6,41.8 148.6,32.6 151.1,32.6 151.1,31.6"/>
-                <rect x="153.5" y="31.6" width="1.2" height="10.2"/>
-                <path d="M161.7,36.3c1,0.6,2.2,1.2,2.2,2.8c0,2.1-1.7,2.9-3.6,2.9c-1.1,0-2.1-0.3-2.4-0.3v-1.2c0.2,0.1,1.2,0.5,2.5,0.5c1.3,0,2.2-0.6,2.2-1.7c0-1.2-0.9-1.6-1.7-2.1l-0.9-0.5c-0.9-0.5-2.2-1.1-2.2-2.6c0-1.8,1.4-2.6,3.3-2.6c1,0,1.8,0.2,2.1,0.3v1.1c-0.3-0.1-1.1-0.4-2.2-0.4c-1.2,0-1.9,0.6-1.9,1.6c0,0.9,0.9,1.4,1.7,1.8L161.7,36.3z"/>
-                <polygon points="166.9,31.6 166.9,41.8 172,41.8 172,40.9 168.1,40.9 168.1,37 171.7,37 171.7,36 168.1,36 168.1,32.6 171.9,32.6 171.9,31.6"/>
-            </g>
-            <g class="hat-natal" transform="translate(-15.84 -41.45) scale(0.198)" aria-hidden="true">
+        <g class="hat-natal" transform="translate(-15.84 -41.45) scale(0.198)" aria-hidden="true">
                 <path d="M650 172 C672 110 730 62 800 57 C860 52 898 85 913 140 C926 190 931 236 944 296 L893 304 C879 266 866 240 858 224 Z" fill="#E3262B" stroke="#3b0b0e" stroke-width="5" stroke-linejoin="round"/>
                 <path d="M905 128 C924 186 929 236 942 294 L914 298 C906 256 896 204 872 150 Z" fill="#A60F18" opacity=".5"/>
                 <path d="M700 118 C735 86 780 70 826 74" fill="none" stroke="#FF6B63" stroke-width="7" stroke-linecap="round" opacity=".8"/>
@@ -1085,7 +1216,7 @@
         <div class="drawer-brand-icon"><span class="material-symbols-outlined" aria-hidden="true" style="color:white;font-size:22px;font-variation-settings:'FILL' 1">factory</span></div>
         <div>
             <div class="drawer-brand-text">Braun OnLine</div>
-            <div class="drawer-brand-sub">v3.11 · 2026/2027</div>
+            <div class="drawer-brand-sub">2026/2027</div>
         </div>
         <button class="drawer-close-btn" data-action="close-drawer" aria-label="Fechar menu"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
     </div>
@@ -1103,9 +1234,14 @@
             <span class="material-symbols-outlined drawer-item-arrow" aria-hidden="true">chevron_right</span>
         </button>
         <div class="drawer-section-label">Colaborador</div>
-        <button class="drawer-item" data-action="open-colaborador">
+        <button class="drawer-item" id="drawerColaborador" data-action="open-colaborador">
             <div class="drawer-item-icon" aria-hidden="true"><span class="material-symbols-outlined">emoji_events</span></div>
-            <div><div class="drawer-item-label">Colaborador do Mês</div><div class="drawer-item-sub">Votação mensal</div></div>
+            <div><div class="drawer-item-label">Colaborador do Mês</div><div class="drawer-item-sub" id="drawerColaboradorSub">Votação mensal</div></div>
+            <span class="material-symbols-outlined drawer-item-arrow" aria-hidden="true">chevron_right</span>
+        </button>
+        <button class="drawer-item" data-action="open-galeria">
+            <div class="drawer-item-icon" aria-hidden="true"><span class="material-symbols-outlined">photo_library</span></div>
+            <div><div class="drawer-item-label">Galeria de Vencedores</div><div class="drawer-item-sub">Colaboradores do Mês</div></div>
             <span class="material-symbols-outlined drawer-item-arrow" aria-hidden="true">chevron_right</span>
         </button>
         <button class="drawer-item" data-action="open-pedidos">
@@ -1181,7 +1317,7 @@
             <div style="font-size: 0.8rem; opacity: 0.7; font-weight: 600;">Escaneie para acessar</div>
         </div>
     </div>
-    <div class="drawer-footer">&copy; 2026 Braun OnLine · Todos os direitos reservados</div>
+    <div class="drawer-footer">&copy; 2026 Braun OnLine · Todos os direitos reservados<br><span id="appVersaoTxt"></span></div>
 </div>
 
 <div id="overlay" aria-hidden="true"></div>
@@ -1352,7 +1488,6 @@
     <div class="ramal-item"><span class="ramal-nome">Segurança do Trabalho</span><div class="ramal-numeros-container"><a href="tel:26023356" class="ramal-badge">3356</a> <a href="tel:26023144" class="ramal-badge">3144</a></div></div>
     <div class="ramal-item"><span class="ramal-nome">Cozinha / Padaria / Restaurante</span><div class="ramal-numeros-container"><a href="tel:26023297" class="ramal-badge">3297</a> <a href="tel:26023532" class="ramal-badge">3532</a> <a href="tel:26023470" class="ramal-badge">3470</a></div></div>
     <div class="ramal-item"><span class="ramal-nome">Banco Itaú</span><div class="ramal-numeros-container"><a href="tel:26023110" class="ramal-badge">3110</a></div></div>
-    <div class="ramal-item"><span class="ramal-nome">Malote</span><div class="ramal-numeros-container"><a href="tel:26023559" class="ramal-badge">3559</a></div></div>
         <div class="ramal-secao"><span class="pg-ico sm"><span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span></span><span>ADMINISTRAÇÃO &amp; RH</span><span class="ramal-qtd"></span></div>
     <div class="ramal-item"><span class="ramal-nome">DP (Depto Pessoal)</span><div class="ramal-numeros-container"><a href="tel:26023357" class="ramal-badge">3357</a> <a href="tel:26023396" class="ramal-badge">3396</a> <a href="tel:26023521" class="ramal-badge">3521</a> <a href="tel:26023397" class="ramal-badge">3397</a></div></div>
     <div class="ramal-item"><span class="ramal-nome">RH Geral / Nanda / Figueredo</span><div class="ramal-numeros-container"><a href="tel:26023123" class="ramal-badge">3123</a> <a href="tel:26023279" class="ramal-badge">3279</a> <a href="tel:26023483" class="ramal-badge">3483</a></div></div>
@@ -1450,7 +1585,7 @@
     <div class="pg-wrap">
         <div class="pg-eyebrow">Reconhecimento</div>
         <h2 class="pg-h1">Colaborador do Mês</h2>
-        <p class="pg-lead">Vote no colega que mais se destacou este mês.</p>
+        <p class="pg-lead">Vote no colega que mais se destacou este mês. A votação é entre as turmas A, B, C e D.</p>
         <div class="pg-secao"><span>Seus dados (votante)</span></div>
         <div class="pg-card" style="align-items:center;">
             <span class="pg-ico"><span class="material-symbols-outlined" aria-hidden="true">badge</span></span>
@@ -1459,22 +1594,36 @@
                 <div><span>Matrícula</span><strong id="votacaoMatricula">---</strong></div>
             </div>
         </div>
+        <div id="votoAvisoTurma" class="ct-alerta" style="display:none;">
+            <b style="display:flex;align-items:center;gap:6px;color:var(--accent-txt);"><span class="material-symbols-outlined" aria-hidden="true">info</span>Votação das turmas A, B, C e D</b>
+            <span style="display:block;margin-top:6px;font-size:0.88rem;line-height:1.5;opacity:0.85;">Sua turma não participa desta votação.</span>
+        </div>
         <div id="votoFormBloco">
             <div class="pg-secao"><span>Seu voto</span></div>
             <label class="pg-label" for="votoNome"><span class="material-symbols-outlined" aria-hidden="true">how_to_vote</span>Em quem você vota</label>
             <input type="text" id="votoNome" class="pg-input" placeholder="Digite o nome do colega">
             <div class="ct-alerta">
                 <b style="display:flex;align-items:center;gap:6px;color:var(--accent-txt);"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Privacidade</b>
-                <span style="display:block;margin-top:6px;font-size:0.88rem;line-height:1.5;opacity:0.85;">Seu voto fica registrado com a sua <strong>matrícula</strong> apenas para <strong>evitar votos duplicados</strong>. Só o RH tem acesso aos votos individuais — nenhum colega vê em quem você votou.</span>
+                <span style="display:block;margin-top:6px;font-size:0.88rem;line-height:1.5;opacity:0.85;">Sua <strong>matrícula</strong> é usada apenas para <strong>evitar votos duplicados</strong> e fica só no registro da votação. Quem apura os votos recebe somente a <strong>turma e o nome votado</strong>, sem matrícula — nenhum colega vê em quem você votou.</span>
             </div>
             <button data-action="votar" class="pg-btn primario"><span class="material-symbols-outlined" aria-hidden="true">how_to_vote</span>Votar agora</button>
         </div>
-        <div id="votoAgradecimento" style="display:none;text-align:center;padding:24px 10px;">
-            <div class="pg-ico big" style="margin:0 auto 14px;"><span class="material-symbols-outlined" aria-hidden="true">celebration</span></div>
-            <h3 style="margin:0 0 8px;font-size:1.3rem;font-weight:900;color:var(--primary);">Obrigado pelo seu voto!</h3>
-            <p style="margin:0 0 6px;font-size:0.92rem;line-height:1.55;opacity:0.8;">O formulário foi aberto em outra aba.<br><strong>Não esqueça de enviar sua resposta lá para confirmar o voto.</strong></p>
-            <button data-action="votar-novamente" class="pg-btn secundario">Voltar</button>
+        <div id="votoTravado" style="display:none;text-align:center;padding:24px 10px;">
+            <div class="pg-ico big" style="margin:0 auto 14px;"><span class="material-symbols-outlined" aria-hidden="true">how_to_vote</span></div>
+            <h3 style="margin:0 0 8px;font-size:1.3rem;font-weight:900;color:var(--primary);">Voto registrado em <span id="votoTravadoMes"></span></h3>
+            <p style="margin:0;font-size:0.92rem;line-height:1.55;opacity:0.8;">Seu voto deste mês já está registrado. Cada colaborador vota uma vez por mês.<br>A votação libera de novo em <strong id="votoTravadoData"></strong>.</p>
         </div>
+    </div>
+</div>
+
+<div id="galeriaVencedoresCard" class="bottom-modal" role="dialog" aria-label="Galeria de Vencedores" aria-modal="true">
+    <div class="pg-wrap">
+        <div class="pg-eyebrow">Reconhecimento</div>
+        <h2 class="pg-h1">Galeria de Vencedores</h2>
+        <p class="pg-lead">Os colaboradores que mais se destacaram em cada mês. Toque na foto para ampliar.</p>
+        <div id="galeriaAnos" class="gal-anos" style="display:none;"></div>
+        <div id="galeriaGrade" class="gal-grade"></div>
+        <p id="galeriaMsg" class="pg-lead" style="display:none;text-align:center;"></p>
     </div>
 </div>
 
@@ -1603,18 +1752,6 @@
     </div>
 </div>
 
-<div id="pushOferta" class="push-oferta" role="dialog" aria-modal="false" aria-labelledby="pushOfertaTitulo">
-    <div class="push-oferta-ico" aria-hidden="true"><span class="material-symbols-outlined">notifications_active</span></div>
-    <div class="push-oferta-corpo">
-        <div id="pushOfertaTitulo" class="push-oferta-titulo">Receber alertas da sua escala?</div>
-        <p>Ative as notificações para receber avisos da sua turma direto no celular, mesmo com o app fechado. Você pode desativar quando quiser em Receber avisos.</p>
-        <div class="push-oferta-acoes">
-            <button type="button" class="ct-btn primario" data-action="push-oferta-ativar">Ativar avisos</button>
-            <button type="button" class="ct-btn secundario" data-action="push-oferta-fechar">Agora não</button>
-        </div>
-    </div>
-</div>
-
 <div id="pushCard" class="bottom-modal" role="dialog" aria-label="Receber avisos" aria-modal="true">
     <div class="pg-wrap">
         <div class="pg-eyebrow">Notificações</div>
@@ -1632,5 +1769,6 @@
 </div>
 
 <script src="app.js" defer></script>
+<script src="native.js" defer></script>
 </body>
 </html>

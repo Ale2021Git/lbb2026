@@ -7,6 +7,8 @@
    0) CONFIGURAÇÕES EDITÁVEIS
    ============================================================ */
 const EMAILS_PEDIDOS = ['rubens.santos@bbraun.com', 'rafael3.silva@bbraun.com'];   // destinatários (campo Para)
+const VOTACAO_TURMAS = ['A', 'B', 'C', 'D'];   // turmas que participam da votação do Colaborador do Mês
+const VOTO_API = 'https://script.google.com/macros/s/AKfycbw-hlvGTZcLyUj56qacfiCqSElEVyWpE_gJOxMoxMgfdJmRfAgsExj2GNS_NqIOwyyi/exec';   // URL do aplicativo da Web (Apps Script, termina em /exec) que informa se a matrícula já votou no mês. Vazio = só a trava deste aparelho
 
 /* ============================================================
    1) CONSTANTES DE CONFIGURAÇÃO
@@ -732,8 +734,8 @@ function gerarCalendario() {
       hF += '<div class="' + cls.trim() + '" data-iso="' + isoF + '" role="button" tabindex="0" aria-label="' + escapeHtml(al) + '">' + d + '</div>';
       col++;
     }
-    const chips = (modo ? '' : '<span class="mes-chip t"><b>' + cT + '</b> trabalho</span><span class="mes-chip f"><b>' + cF + '</b> folga</span>') +
-      (cFer ? '<span class="mes-chip h"><b>' + cFer + '</b> feriado' + (cFer > 1 ? 's' : '') + '</span>' : (modo ? '<span class="mes-chip"><b>0</b> feriados</span>' : '')) +
+    // Selos "N trabalho / N folga / N feriado" removidos do resumo do mês (a pedido); ficam só os de férias e os do modo feriados
+    const chips = (modo ? (cFer ? '<span class="mes-chip h"><b>' + cFer + '</b> feriado' + (cFer > 1 ? 's' : '') + '</span>' : '<span class="mes-chip"><b>0</b> feriados</span>') : '') +
       (cFe ? '<span class="mes-chip v"><b>' + cFe + '</b> férias</span>' : '') +
       (function () {
         const hj = new Date();
@@ -1060,13 +1062,16 @@ function openMeuPerfil() {
 }
 function openColaboradorDoMes() {
   closeHamburger();
+  const regVoto = getJSON('braun_voto_mes', {});
+  if (regVoto.voted && regVoto.m === votoMesAtual()) {   // voto já registrado no servidor: acesso fechado até o mês seguinte
+    toast('Seu voto de ' + MESES_PT[new Date().getMonth()] + ' já está registrado. A votação libera em ' + votoLiberaEm() + '.', 'aviso', 5000);
+    return;
+  }
   preencherDadosModais();
   const vn = document.getElementById('votoNome');
   if (vn) vn.value = '';
-  const bloco = document.getElementById('votoFormBloco');
-  const agrad = document.getElementById('votoAgradecimento');
-  if (bloco) bloco.style.display = 'block';
-  if (agrad) agrad.style.display = 'none';
+  atualizarEstadoVoto();
+  votoSincronizar();
   focusModal('colaboradorDoMesCard');
 }
 function openMeusPedidos() { closeHamburger(); preencherDadosModais(); limparPedido(); focusModal('meusPedidosCard'); }
@@ -1179,43 +1184,219 @@ function preencherDadosModais() {
   const pt = document.getElementById('pedidoTurma');
   const pa = document.getElementById('pedidoAno');
   if (vt) vt.innerText = turma;
+  const avisoVoto = document.getElementById('votoAvisoTurma');
+  if (avisoVoto) avisoVoto.style.display = (turma !== '---' && VOTACAO_TURMAS.indexOf(turma) === -1) ? 'block' : 'none';
   if (vm) vm.innerText = matr;
   if (pn) pn.innerText = nome;
   if (pm) pm.innerText = matr;
   if (pt) pt.innerText = turma;
   if (pa) pa.innerText = ano;
 }
-function abrirFormularioVotacao() {
+/* Votação dentro do app: o voto vai direto ao Apps Script (VOTO_API), que confere matrícula e aparelho antes de aceitar.
+   Trava local: 1 voto por mês neste aparelho (qualquer matrícula), liberada sozinha no dia 1º do mês seguinte. */
+const MESES_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+function votoMesAtual() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function votoLiberaEm() { const d = new Date(), p = new Date(d.getFullYear(), d.getMonth() + 1, 1); return '01/' + String(p.getMonth() + 1).padStart(2, '0'); }
+function votoTravado() {
+  const reg = getJSON('braun_voto_mes', {});
+  return !!reg.voted && reg.m === votoMesAtual();   // vale para o aparelho, mesmo que a matrícula seja trocada no Perfil
+}
+function votoTravarAparelho() {
+  setStorageValue('braun_voto_mes', JSON.stringify({ m: votoMesAtual(), voted: true }));
+  atualizarEstadoVoto();
+}
+function votoAparelhoId() {
+  let id = getStorageValue('braun_device_id');
+  if (!id) {
+    id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+    setStorageValue('braun_device_id', id);
+  }
+  return id;
+}
+function votoApiAtiva() { return /^https:\/\/script\.google\.com\//.test(VOTO_API); }
+function atualizarEstadoVoto() {
+  const bloco = document.getElementById('votoFormBloco');
+  const trav = document.getElementById('votoTravado');
+  const travado = votoTravado();
+  if (bloco) bloco.style.display = travado ? 'none' : 'block';
+  if (trav) trav.style.display = travado ? 'block' : 'none';
+  if (travado) {
+    const set = function (id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    set('votoTravadoMes', MESES_PT[new Date().getMonth()]);
+    set('votoTravadoData', votoLiberaEm());
+  }
+  votoAtualizarMenu();
+}
+// Item "Colaborador do Mês" do menu: depois do voto fica esmaecido e a aba não abre até o mês seguinte
+function votoAtualizarMenu() {
+  const btn = document.getElementById('drawerColaborador'), sub = document.getElementById('drawerColaboradorSub');
+  if (!btn || !sub) return;
+  const votou = votoTravado();
+  btn.classList.toggle('concluido', votou);
+  btn.setAttribute('aria-disabled', votou ? 'true' : 'false');
+  sub.textContent = votou ? 'Voto registrado em ' + MESES_PT[new Date().getMonth()] : 'Votação mensal';
+}
+/* Consulta ao servidor: true = esta matrícula (ou este aparelho) já votou no mês, false = ainda não, null = não deu para consultar.
+   Vale em qualquer aparelho, porque a conta é pela matrícula. */
+function votoJaVotouNoServidor(matricula) {
+  if (!votoApiAtiva() || !matricula) return Promise.resolve(null);
+  return new Promise(function (resolve) {
+    const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const t = setTimeout(function () { if (ctrl) ctrl.abort(); resolve(null); }, 9000);
+    fetch(VOTO_API + '?acao=consultar&matricula=' + encodeURIComponent(matricula) + '&dev=' + encodeURIComponent(votoAparelhoId()) + '&t=' + Date.now(), { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(t); resolve(j && typeof j.votou === 'boolean' ? j.votou : null); })
+      .catch(function () { clearTimeout(t); resolve(null); });
+  });
+}
+function votoSincronizar() {
+  const mat = getStorageValue('braun_matricula') || '';
+  if (!votoApiAtiva() || !mat || votoTravado()) return;
+  votoJaVotouNoServidor(mat).then(function (jaVotou) { if (jaVotou === true) votoTravarAparelho(); });
+}
+// ao abrir o app: atualiza o menu e confere o voto do mês
+setTimeout(function () { votoAtualizarMenu(); votoSincronizar(); }, 3500);
+let votoEnviando = false;
+function abrirFormularioVotacao() {   // botão "Votar agora": envia o voto direto ao servidor, sem abrir formulário
   const turma = getStorageValue('braun_turma_perfil') || '';
   const matricula = getStorageValue('braun_matricula') || '';
   const votoInput = document.getElementById('votoNome');
   const voto = votoInput ? votoInput.value.trim() : '';
 
   if (!turma) { toast('Preencha sua turma no Perfil primeiro.', 'aviso'); return; }
+  if (VOTACAO_TURMAS.indexOf(turma) === -1) { toast('A votação é apenas para as turmas A, B, C e D.', 'aviso', 5000); return; }
   if (!matricula) { toast('Preencha sua matrícula no Perfil primeiro.', 'aviso'); return; }
+  if (votoTravado()) { toast('Você já votou neste mês. A votação libera no dia 1º do próximo mês.', 'aviso', 5000); return; }
   if (!voto) { toast('Digite o nome do colaborador que você quer votar.', 'aviso'); return; }
-
-  const url = 'https://docs.google.com/forms/d/e/1FAIpQLSdoP_K57HRUXTrnMX23k2cB2h0m8UBwxiGihBoORWCrdE_x3Q/viewform?usp=pp_url' +
-    '&entry.1097002360=' + encodeURIComponent(turma) +
-    '&entry.2099346238=' + encodeURIComponent(matricula) +
-    '&entry.1005686647=' + encodeURIComponent(voto);
-
-  window.open(url, '_blank');
-
-  const bloco = document.getElementById('votoFormBloco');
-  const agrad = document.getElementById('votoAgradecimento');
-  if (bloco) bloco.style.display = 'none';
-  if (agrad) agrad.style.display = 'block';
-
-  toast('Formulário aberto em outra aba!', 'sucesso', 4000);
+  if (!votoApiAtiva()) { toast('Votação indisponível no momento.', 'aviso'); return; }
+  if (votoEnviando) return;
+  votoEnviando = true;
+  const btn = document.querySelector('[data-action="votar"]');
+  const btnHtml = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.style.opacity = '0.75'; btn.innerHTML = '<span class="nv-spin" aria-hidden="true"></span>Enviando...'; }
+  const fim = function () { votoEnviando = false; if (btn) { btn.disabled = false; btn.style.opacity = ''; btn.innerHTML = btnHtml; } };
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+  const q = '?acao=votar&turma=' + encodeURIComponent(turma) + '&matricula=' + encodeURIComponent(matricula) +
+    '&voto=' + encodeURIComponent(voto) + '&dev=' + encodeURIComponent(votoAparelhoId()) + '&t=' + Date.now();
+  fetch(VOTO_API + q, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+    .then(function (r) { return r.text(); })
+    .then(function (txt) { let j = null; try { j = JSON.parse(txt); } catch (e) {} return j || { ok: false, motivo: 'resposta' }; })
+    .then(function (j) {
+      clearTimeout(t); fim();
+      if (j && j.ok === true) { if (votoInput) votoInput.value = ''; votoTravarAparelho(); toast('Voto registrado! Obrigado.', 'sucesso', 4000); return; }
+      if (j && j.motivo === 'aparelho') { votoTravarAparelho(); toast('Este aparelho já votou neste mês.', 'aviso', 5000); return; }
+      if (j && j.motivo === 'matricula') { toast('Esta matrícula já votou neste mês. Confira a matrícula no seu Perfil.', 'aviso', 5000); return; }
+      if (j && j.motivo === 'dados') { toast('Confira os dados e tente de novo.', 'aviso', 5000); return; }
+      if (j && j.motivo === 'resposta') { toast('O servidor da votação respondeu algo inesperado. Avise o responsável pelo app.', 'aviso', 6000); return; }
+      toast('Não foi possível registrar agora. Tente de novo.', 'aviso', 5000);
+    })
+    .catch(function () { clearTimeout(t); fim(); toast('Não foi possível enviar agora. Confira a internet e tente de novo.', 'aviso', 5000); });
 }
-function voltarAoVoto() {
-  const bloco = document.getElementById('votoFormBloco');
-  const agrad = document.getElementById('votoAgradecimento');
-  const vn = document.getElementById('votoNome');
-  if (bloco) bloco.style.display = 'block';
-  if (agrad) agrad.style.display = 'none';
-  if (vn) vn.value = '';   // sem focar o campo: o teclado só abre quando a pessoa toca nele
+// Versão escrita no rodapé do menu: vem sempre do APP_VERSION (boot.js), então acompanha cada publicação sem mexer em mais nada
+(function () {
+  const el = document.getElementById('appVersaoTxt');
+  if (el && window.APP_VERSION) el.textContent = 'Versão ' + window.APP_VERSION;
+})();
+/* Galeria de vencedores (Colaborador do Mês): dados em vencedores.json, fotos em fotos/vencedores/ */
+const MESES_NOME = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+let galeriaDados = null, galeriaAno = null;
+function galeriaIniciais(nome) {
+  const p = String(nome).trim().split(/\s+/).filter(Boolean);
+  if (!p.length) return '?';
+  return (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
+}
+function galeriaFotoValida(f) { return /^[\w\-./]+\.(jpe?g|png|webp|avif)$/i.test(f) && f.indexOf('..') === -1 && f.charAt(0) !== '/'; }
+function galeriaMostrarMsg(txt) {
+  const msg = document.getElementById('galeriaMsg'); if (!msg) return;
+  msg.textContent = txt || ''; msg.style.display = txt ? 'block' : 'none';
+}
+function openGaleriaVencedores() {
+  closeHamburger();
+  focusModal('galeriaVencedoresCard');
+  galeriaCarregar();
+}
+function galeriaEsqueleto() {   // cartões "carregando" (brilho), em vez de só um texto
+  const grade = document.getElementById('galeriaGrade'); if (!grade) return;
+  grade.textContent = '';
+  for (let i = 0; i < 6; i++) {
+    const c = document.createElement('div'); c.className = 'gal-card sk'; c.setAttribute('aria-hidden', 'true');
+    const f = document.createElement('div'); f.className = 'gal-foto';
+    const l1 = document.createElement('div'); l1.className = 'sk-linha';
+    const l2 = document.createElement('div'); l2.className = 'sk-linha curta';
+    c.appendChild(f); c.appendChild(l1); c.appendChild(l2); grade.appendChild(c);
+  }
+}
+function galeriaCarregar() {
+  galeriaMostrarMsg('');
+  galeriaEsqueleto();
+  fetch('vencedores.json', { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(function (d) {
+      galeriaDados = (d && Array.isArray(d.anos)) ? d.anos.filter(function (x) { return x && x.ano; }) : [];
+      const hoje = new Date().getFullYear();
+      if (!galeriaAno || !galeriaDados.some(function (x) { return x.ano === galeriaAno; })) {
+        galeriaAno = galeriaDados.some(function (x) { return x.ano === hoje; }) ? hoje : (galeriaDados.length ? galeriaDados[galeriaDados.length - 1].ano : null);
+      }
+      galeriaMostrarMsg('');
+      galeriaRenderizar();
+    })
+    .catch(function () { const g = document.getElementById('galeriaGrade'); if (g) g.textContent = ''; galeriaMostrarMsg('Não foi possível carregar a galeria agora. Verifique a internet e tente de novo.'); });
+}
+function galeriaRenderizar() {
+  const grade = document.getElementById('galeriaGrade'), anosEl = document.getElementById('galeriaAnos');
+  if (!grade || !anosEl) return;
+  grade.textContent = ''; anosEl.textContent = '';
+  const anos = galeriaDados || [];
+  if (!anos.length) { anosEl.style.display = 'none'; galeriaMostrarMsg('Nenhum vencedor cadastrado ainda.'); return; }
+  anosEl.style.display = anos.length > 1 ? 'flex' : 'none';
+  anos.forEach(function (x) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'gal-ano' + (x.ano === galeriaAno ? ' ativo' : ''); b.textContent = String(x.ano);
+    b.addEventListener('click', function () { galeriaAno = x.ano; galeriaRenderizar(); });
+    anosEl.appendChild(b);
+  });
+  const reg = anos.filter(function (x) { return x.ano === galeriaAno; })[0] || anos[anos.length - 1];
+  for (let m = 1; m <= 12; m++) {
+    const v = (reg.meses || []).filter(function (x) { return Number(x.mes) === m; })[0] || {};
+    const nome = String(v.nome || '').trim(), turma = String(v.turma || '').trim(), foto = String(v.foto || '').trim();
+    const temFoto = !!nome && galeriaFotoValida(foto);
+    const card = document.createElement(temFoto ? 'button' : 'div');
+    if (temFoto) card.type = 'button';
+    card.className = 'gal-card' + (nome ? '' : ' vazio');
+    const mes = document.createElement('div'); mes.className = 'gal-mes'; mes.textContent = MESES_NOME[m - 1];
+    const box = document.createElement('div'); box.className = 'gal-foto';
+    const ini = function () { box.textContent = ''; const d = document.createElement('div'); d.className = 'gal-ini'; d.textContent = galeriaIniciais(nome); box.appendChild(d); };
+    if (temFoto) {
+      const img = document.createElement('img');
+      img.src = foto; img.alt = 'Foto de ' + nome; img.loading = 'lazy'; img.decoding = 'async';
+      img.addEventListener('error', ini);
+      box.appendChild(img);
+    } else if (nome) {
+      ini();
+    } else {
+      const ic = document.createElement('span'); ic.className = 'material-symbols-outlined'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = 'emoji_events'; box.appendChild(ic);
+    }
+    const nm = document.createElement('div'); nm.className = 'gal-nome'; nm.textContent = nome || 'A definir';
+    const tm = document.createElement('div'); tm.className = 'gal-turma'; tm.textContent = turma ? 'Turma ' + turma : '';
+    card.appendChild(mes); card.appendChild(box); card.appendChild(nm); card.appendChild(tm);
+    if (temFoto) card.addEventListener('click', function () { galeriaAmpliar(foto, nome, MESES_NOME[m - 1] + ' de ' + reg.ano + (turma ? ' · Turma ' + turma : '')); });
+    grade.appendChild(card);
+  }
+}
+function galeriaAmpliar(foto, nome, sub) {
+  const old = document.getElementById('galeriaZoom'); if (old) old.remove();
+  const ov = document.createElement('div'); ov.id = 'galeriaZoom'; ov.className = 'gal-zoom';
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Foto de ' + nome);
+  const img = document.createElement('img'); img.src = foto; img.alt = 'Foto de ' + nome;
+  const n = document.createElement('div'); n.className = 'gal-zoom-nome'; n.textContent = nome;
+  const s = document.createElement('div'); s.className = 'gal-zoom-sub'; s.textContent = sub;
+  ov.appendChild(img); ov.appendChild(n); ov.appendChild(s);
+  const fechar = function () { ov.remove(); document.removeEventListener('keydown', tecla, true); };
+  const tecla = function (e) { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } };   // Esc fecha só a foto, e não a galeria
+  ov.addEventListener('click', fechar);
+  document.addEventListener('keydown', tecla, true);
+  document.body.appendChild(ov);
 }
 function limparPedido() {
   const card = document.getElementById('meusPedidosCard'); if (!card) return;
@@ -2228,14 +2409,13 @@ function pushSincronizarTags() {
   }).catch(function () {});
 }
 // Só considera "ativo" quando o OneSignal devolve o ID da inscrição (evita dizer que ativou sem ter registrado de verdade).
-function pushEsperarInscricao(OneSignal, ms) {
-  const tentativas = Math.ceil((ms || 8000) / 500);
+function pushEsperarInscricao(OneSignal) {
   return new Promise(function (resolve, reject) {
     let n = 0;
     (function checar() {
       let id = ''; try { id = OneSignal.User.PushSubscription.id || ''; } catch (e) {}
       if (id) return resolve(id);
-      if (++n > tentativas) return reject(new Error('inscrição não confirmada pelo OneSignal (confira o caminho do worker no painel do OneSignal)'));
+      if (++n > 16) return reject(new Error('inscrição não confirmada pelo OneSignal (confira o caminho do worker no painel do OneSignal)'));
       setTimeout(checar, 500);
     })();
   });
@@ -2247,10 +2427,7 @@ function pushAtivar() {
     return Promise.resolve(OneSignal.Notifications.requestPermission()).then(function () {
       const ok = OneSignal.Notifications.permission === true || ('Notification' in window && Notification.permission === 'granted');
       if (!ok) { toast('Notificações não permitidas.', 'erro'); return; }
-      // Ao permitir, o OneSignal já cria a inscrição sozinho. Só chamamos optIn se ela não aparecer, para não registrar duas vezes (aviso de boas-vindas duplicado).
-      return pushEsperarInscricao(OneSignal, 4000).catch(function () {
-        return Promise.resolve(OneSignal.User.PushSubscription.optIn()).then(function () { return pushEsperarInscricao(OneSignal); });
-      }).then(function () {
+      return Promise.resolve(OneSignal.User.PushSubscription.optIn()).then(function () { return pushEsperarInscricao(OneSignal); }).then(function () {
         const tags = pushTagsDoPerfil(); if (tags) OneSignal.User.addTags(tags);
         setStorageValue('braun_push_ativo', '1');
         toast('Avisos ativados neste aparelho.', 'sucesso');
@@ -2331,29 +2508,58 @@ function pushLinhaRegistro() {
   return '<p class="honra-nota">Registro no serviço: <b>pendente</b>. Se não mudar em alguns segundos, toque abaixo.</p>' +
     '<button type="button" class="ct-btn secundario" style="padding:10px 14px;" data-action="push-registrar">Registrar de novo</button>';
 }
-
-/* Pedido de permissão no momento certo: não pedimos nada ao abrir o app. Só depois que o colega escolhe a turma pela primeira vez
-   aparece um aviso curto explicando para que serve; o pedido do navegador só vem se ele tocar em "Ativar avisos". Aparece uma vez por aparelho. */
-function pushOfertaElegivel() {
-  return pushDisponivel() && pushSuportado() && !(pushEhIOS() && !pushInstalado()) &&
-    'Notification' in window && Notification.permission === 'default' && !pushAtivoLocal() &&
-    getStorageValue('braun_push_oferta') !== '1';
+/* Oferta contextual (pré-aviso): em vez de pedir a permissão na instalação, mostra um cartão dentro do app.
+   O prompt nativo do navegador só abre quando a pessoa toca em "Ativar".
+   Só aparece se: a turma já estava preenchida ao abrir o app, a permissão ainda não foi decidida, o push ainda não está ativo,
+   (no iPhone) o app está instalado, e não há welcome/aba/menu aberto. No máximo 3 vezes, com 7 dias entre elas. */
+const PUSH_OFERTA_MAX = 3, PUSH_OFERTA_INTERVALO_MS = 7 * 86400000;
+function pushOfertaEstado() { return getJSON('braun_push_oferta', {}); }
+function pushOfertaRegistrar() {
+  const st = pushOfertaEstado();
+  setStorageValue('braun_push_oferta', JSON.stringify({ n: (st.n || 0) + 1, t: Date.now() }));
 }
-function pushOferecerAposTurma() {
-  if (!pushOfertaElegivel()) return;
-  setStorageValue('braun_push_oferta', '1');
+function pushOfertaPodeMostrar() {
+  if (!pushDisponivel() || !pushSuportado() || pushAtivoLocal()) return false;
+  if (Notification.permission !== 'default') return false;
+  if (!pushTagsDoPerfil()) return false;
+  if (pushEhIOS() && !pushInstalado()) return false;
+  const st = pushOfertaEstado();
+  if ((st.n || 0) >= PUSH_OFERTA_MAX) return false;
+  if (st.t && Date.now() - st.t < PUSH_OFERTA_INTERVALO_MS) return false;
+  return true;
+}
+function pushOfertaOcupado() {
+  const dr = document.getElementById('hamburgerDrawer');
+  return document.documentElement.classList.contains('welcome-on') || !!activeModalElement ||
+    !!(dr && dr.classList.contains('open')) || !!document.getElementById('push-oferta');
+}
+function pushOfertaMostrar() {
+  const container = document.getElementById('toast-container'); if (!container) return;
+  const el = document.createElement('div');
+  el.id = 'push-oferta'; el.className = 'toast info';
+  el.innerHTML = '<span class="material-symbols-outlined">notifications_active</span>' +
+    '<div style="flex:1;"><div class="toast-msg"><b>Receber avisos da sua turma?</b><br>' +
+    '<span style="font-weight:500;font-size:0.9em;">Os avisos chegam no celular, mesmo com o app fechado. Usamos só turma e região (sem nome nem matrícula) e você desativa quando quiser.</span></div>' +
+    '<div class="toast-actions"><button type="button" class="po-sim">Ativar</button><button type="button" class="secundario po-nao">Agora não</button></div></div>';
+  function fechar() { el.classList.add('saindo'); setTimeout(function () { el.remove(); }, 320); }
+  el.querySelector('.po-sim').addEventListener('click', function () { fechar(); pushAtivar(); });
+  el.querySelector('.po-nao').addEventListener('click', fechar);
+  container.appendChild(el);
+  pushOfertaRegistrar();   // conta como exibida: ativar, dispensar ou ignorar seguem o mesmo intervalo
+  setTimeout(function () { if (el.parentNode) fechar(); }, 30000);
+}
+function pushOfertaAgendar(tentativa) {
   setTimeout(function () {
-    const el = document.getElementById('pushOferta'); if (!el) return;
-    el.classList.add('aberto');
-    const b = el.querySelector('[data-action="push-oferta-ativar"]'); if (b) b.focus();
-  }, 700);
+    if (!pushOfertaPodeMostrar()) return;
+    if (pushOfertaOcupado()) { if (tentativa < 4) pushOfertaAgendar(tentativa + 1); return; }
+    pushOfertaMostrar();
+  }, tentativa === 0 ? 6000 : 10000);
 }
-function pushOfertaFechar() { const el = document.getElementById('pushOferta'); if (el) el.classList.remove('aberto'); }
-function pushOfertaAtivar() { pushOfertaFechar(); pushAtivar(); }
 function pushIniciar() {
   if (!pushDisponivel() || !pushSuportado()) return;
   const wrap = document.getElementById('drawerPush'); if (wrap) wrap.style.display = '';
   if (pushAtivoLocal()) setTimeout(pushSincronizarTags, 4000);
+  else if (pushTagsDoPerfil()) pushOfertaAgendar(0);   // turma já preenchida ao abrir = não é a primeira sessão
 }
 
 /* ============================================================
@@ -2705,6 +2911,7 @@ const ACTION_MAP = {
   'open-perfil': openMeuPerfil,
   'open-ramais': function () { closeHamburger(); openRamais(); },
   'open-colaborador': openColaboradorDoMes,
+  'open-galeria': openGaleriaVencedores,
   'open-pedidos': openMeusPedidos,
   'open-cartilhas': function () { cartilhaAtiva = null; ctQuiz = null; openCartilhas(); },
   'cartilha-lista': voltarBibliotecaCartilhas,
@@ -2714,8 +2921,6 @@ const ACTION_MAP = {
   'push-ativar': pushAtivar,
   'push-desativar': pushDesativar,
   'push-registrar': pushRegistrarDeNovo,
-  'push-oferta-ativar': pushOfertaAtivar,
-  'push-oferta-fechar': pushOfertaFechar,
   'push-teste-local': pushTesteLocal,
   'honra-compartilhar': compartilharHonra,
   'honra-salvar': salvarHonra,
@@ -2734,13 +2939,9 @@ const ACTION_MAP = {
   'import-backup': importarBackup,
   'save-ferias': saveFerias,
   'confirm-clear-ferias': confirmarClearFerias,
-  'save-perfil-fechar': function () {
-    const turmaAntes = (getStorageValue('braun_turma_perfil') || '').trim();
-    salvarDadosPerfil(); pushSincronizarTags(); closeAllModals();
-    if (!turmaAntes && (getStorageValue('braun_turma_perfil') || '').trim()) pushOferecerAposTurma();
-  },
+  'save-perfil-fechar': function () { salvarDadosPerfil(); pushSincronizarTags(); closeAllModals(); },
   'votar': abrirFormularioVotacao,
-  'votar-novamente': voltarAoVoto,
+
   'enviar-pedido': enviarPedidoEmail,
   'limpar-pedido': limparPedido,
   'mic': iniciarReconhecimentoVoz,
@@ -2779,6 +2980,17 @@ function bindAll() {
   const pdt = document.getElementById('pesquisaDataTexto'); if (pdt) pdt.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); pesquisarData(); } });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { if (activeModalElement) closeAllModals(); else if (document.getElementById('hamburgerDrawer').classList.contains('open')) closeHamburger(); }
+  });
+  // Atalhos de teclado (versão PC: tela larga + mouse): ← mês anterior, → próximo mês, T = hoje
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key; if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 't' && k !== 'T') return;
+    const el = e.target;
+    if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+    if (activeModalElement || document.getElementById('hamburgerDrawer').classList.contains('open') || document.documentElement.classList.contains('welcome-on')) return;
+    if (!window.matchMedia || !window.matchMedia('(min-width: 1100px) and (hover: hover) and (pointer: fine)').matches) return;
+    e.preventDefault();
+    if (k === 'ArrowLeft') mudarMes(-1); else if (k === 'ArrowRight') mudarMes(1); else irParaHoje();
   });
   bindCalendarioDelegation();
 }

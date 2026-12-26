@@ -1,0 +1,113 @@
+/* Braun OnLine - camada "app nativo" (2026.12.21b)
+   Tudo que muda o comportamento fica sob html.nv (classe colocada pelo native.js).
+   Sem o native.js, nada aqui vale e o app segue como antes. */
+
+/* ---------- base ---------- */
+html.nv { -webkit-tap-highlight-color: transparent; }
+html.nv, html.nv body { overscroll-behavior-y: none; }
+html.nv *:focus:not(:focus-visible) { outline: none; }
+html.nv input, html.nv textarea, html.nv select, html.nv [contenteditable] { -webkit-user-select: text; user-select: text; }
+
+/* ---------- resposta ao toque ---------- */
+html.nv .tab, html.nv .pg-btn, html.nv .drawer-item, html.nv .modal-x, html.nv .mes-nav-btn, html.nv .btn-hoje,
+html.nv .gal-card, html.nv .gal-ano {
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.14s, background-color 0.2s, color 0.2s;
+}
+html.nv .dia { transition: all 0.2s, transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1); }   /* mantém o 0.2s original e acrescenta o toque */
+html.nv .tab:active, html.nv .pg-btn:active, html.nv .modal-x:active, html.nv .mes-nav-btn:active,
+html.nv .btn-hoje:active, html.nv button.gal-card:active, html.nv .gal-ano:active { transform: scale(0.95); }
+html.nv .dia:active { transform: scale(0.91); }
+html.nv .drawer-item:active { background: rgba(0, 169, 122, 0.12); }
+/* aba selecionada: ícone preenchido, como nos menus nativos */
+html.nv .tab.active .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
+
+/* onda de toque (Android) */
+.nv-rh { overflow: hidden; }
+.nv-ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: 0.18; transform: scale(0); pointer-events: none; animation: nvRipple 0.55s cubic-bezier(0.2, 0.6, 0.3, 1) forwards; z-index: 0; }
+@keyframes nvRipple { to { transform: scale(1); opacity: 0; } }
+
+/* ---------- fundo escurecido atrás das telas ---------- */
+#nvDim { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; opacity: 0; pointer-events: none; z-index: 1600; transition: opacity 0.38s ease; }
+html.nv-modal #nvDim { opacity: 0.28; }
+html.nv #overlay { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* ---------- menu lateral: curva nativa e fundo que desvanece ---------- */
+html.nv #hamburgerDrawer { transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; }
+html.nv #drawerOverlay {
+    display: block; opacity: 0; visibility: hidden; pointer-events: none;
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    transition: opacity 0.38s ease, visibility 0s linear 0.38s;
+}
+html.nv #drawerOverlay.show { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.38s ease, visibility 0s; }
+
+/* ---------- telas (celular, até 699px) ---------- */
+@media (max-width: 699.98px) {
+    /* iPhone: a tela entra empurrando, e a de baixo recua um pouco (como a navegação do iOS) */
+    html.nv-ios .bottom-modal {
+        transform: translateX(100%); box-shadow: -12px 0 32px rgba(0, 0, 0, 0.2);
+        transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.42s;
+    }
+    html.nv-ios .bottom-modal.show { transform: translateX(0); visibility: visible; transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s; will-change: transform; }
+    html.nv-ios header { transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), background 0.3s; }
+    html.nv-ios main { transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
+    html.nv-ios.nv-modal header, html.nv-ios.nv-modal main { transform: translateX(-24%); }
+
+    /* Android e demais: "fade through" do Material (aparece de leve com zoom curto) */
+    html.nv:not(.nv-ios) .bottom-modal {
+        transform: scale(0.94); opacity: 0;
+        transition: transform 0.2s cubic-bezier(0.3, 0, 0.8, 0.15), opacity 0.15s linear, visibility 0s linear 0.2s;
+    }
+    html.nv:not(.nv-ios) .bottom-modal.show {
+        transform: scale(1); opacity: 1; visibility: visible;
+        transition: transform 0.32s cubic-bezier(0.05, 0.7, 0.1, 1), opacity 0.2s linear 0.04s, visibility 0s;
+    }
+    html.nv-modal:not(.nv-ios) #nvDim { opacity: 0.4; }
+}
+
+/* ---------- telas (tablet e PC, a partir de 700px: janela centralizada) ---------- */
+@media (min-width: 700px) {
+    html.nv .bottom-modal {
+        transform: translate(-50%, 14px) scale(0.97); opacity: 0;
+        transition: transform 0.22s cubic-bezier(0.3, 0, 0.8, 0.15), opacity 0.16s linear, visibility 0s linear 0.22s;
+    }
+    html.nv .bottom-modal.show {
+        transform: translate(-50%, 0) scale(1); opacity: 1; visibility: visible;
+        transition: transform 0.32s cubic-bezier(0.05, 0.7, 0.1, 1), opacity 0.2s linear, visibility 0s;
+    }
+    html.nv-modal #nvDim { opacity: 0.45; }
+}
+
+/* ---------- aviso de conexão ---------- */
+#nvOffline {
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px);
+    transform: translate(-50%, -160%); z-index: 4200; opacity: 0; pointer-events: none;
+    padding: 8px 18px; border-radius: 999px; font-family: 'Inter', sans-serif; font-weight: 800; font-size: 0.8rem;
+    color: #fff; background: #37474f; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+    transition: transform 0.38s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.25s;
+}
+#nvOffline.show { transform: translate(-50%, 0); opacity: 1; }
+#nvOffline.on { background: #00A97A; }
+
+/* ---------- carregando (esqueleto) e botão enviando ---------- */
+.gal-card.sk .gal-foto, .gal-card.sk .sk-linha {
+    background: linear-gradient(90deg, rgba(128, 128, 128, 0.12) 25%, rgba(128, 128, 128, 0.24) 37%, rgba(128, 128, 128, 0.12) 63%);
+    background-size: 400% 100%; animation: nvShimmer 1.3s ease infinite;
+}
+.sk-linha { height: 0.9em; border-radius: 6px; margin: 3px auto; width: 70%; }
+.sk-linha.curta { width: 40%; }
+@keyframes nvShimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+.nv-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; display: inline-block; animation: nvGira 0.7s linear infinite; }
+@keyframes nvGira { to { transform: rotate(360deg); } }
+
+/* ---------- menos movimento (acessibilidade) ---------- */
+@media (prefers-reduced-motion: reduce) {
+    html.nv .bottom-modal, html.nv .bottom-modal.show { transform: none !important; transition: opacity 0.12s linear, visibility 0s !important; box-shadow: none !important; }
+    html.nv .bottom-modal { opacity: 0; }
+    html.nv .bottom-modal.show { opacity: 1; }
+    html.nv-ios.nv-modal header, html.nv-ios.nv-modal main { transform: none; }
+    html.nv #hamburgerDrawer { transition: transform 0.01s; }
+    .nv-ripple, .nv-spin, .gal-card.sk .gal-foto, .gal-card.sk .sk-linha { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 700px) {
+    html.nv .bottom-modal, html.nv .bottom-modal.show { transform: translate(-50%, 0) !important; }
+}

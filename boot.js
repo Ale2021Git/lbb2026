@@ -97,7 +97,7 @@
   } catch (e) {}
 
   // 2) Versão + sinal de update pendente
-  var APP_VERSION = '2026.12.04';
+  var APP_VERSION = '2026.12.25a';
   window.APP_VERSION = APP_VERSION;
 
   var storedVersion = null;
